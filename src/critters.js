@@ -203,15 +203,20 @@ export class Critters {
     scene.add(this.group);
   }
 
-  spawn(kind, anchor, radius) {
+  spawn(kind, anchor, radius, celebrate = false) {
     if (this.list.length >= LIMIT || !KINDS[kind]) return;
     const def = KINDS[kind];
     if (!this.species.has(kind)) this.species.set(kind, buildSpecies(def, this.group));
     const built = this.species.get(kind);
     const color = def.palette ? new THREE.Color(rnd(def.palette)) : null;
-    const dir = anchor.clone().applyAxisAngle(new THREE.Vector3().randomDirection().cross(anchor).normalize(), Math.random() * radius * 0.6).normalize();
+    // New arrivals spiral together over the bloom, then wander as usual.
+    // A resumed planet starts with the animals already spread out.
+    const gather = celebrate && def.flying;
+    const spread = gather ? Math.min(0.22, radius) : radius;
+    const dir = anchor.clone().applyAxisAngle(new THREE.Vector3().randomDirection().cross(anchor).normalize(), Math.random() * spread * 0.6).normalize();
     const heading = new THREE.Vector3().randomDirection().projectOnPlane(dir).normalize();
     this.list.push({
+      gather: gather ? 1.8 : 0, reply: 0,
       kind, def, ...built, color, dir, heading, anchor: anchor.clone(), radius: Math.max(radius, 0.12),
       t: Math.random() * 10, born: 0, hover: def.hover ? def.hover[0] + Math.random() * (def.hover[1] - def.hover[0]) : 0,
       jumpAt: 1 + Math.random() * 3, jumpT: -1,
@@ -256,7 +261,12 @@ export class Critters {
       } else {
         // wander, steering back toward home when straying
         const turn = (Math.sin(c.t * 1.3 + c.hover * 10) + Math.sin(c.t * 2.9)) * 0.5 * c.def.turn;
-        c.heading.applyAxisAngle(c.dir, turn * dt);
+        if (c.gather > 0) {
+          c.gather = Math.max(0, c.gather - dt);
+          toAnchor.crossVectors(c.anchor, c.dir).normalize();
+          c.heading.lerp(toAnchor, Math.min(1, dt * 7)).projectOnPlane(c.dir).normalize();
+          lift += 0.4 * Math.sin(c.gather * Math.PI / 1.8);
+        } else c.heading.applyAxisAngle(c.dir, turn * dt);
         if (c.dir.angleTo(c.anchor) > c.radius) {
           toAnchor.copy(c.anchor).projectOnPlane(c.dir).normalize();
           c.heading.lerp(toAnchor, Math.min(1, dt * 2)).projectOnPlane(c.dir).normalize();
@@ -279,6 +289,10 @@ export class Critters {
         if (c.def.flying) lift += Math.sin(c.t * 2.2 + c.hover * 5) * 0.12;
       }
 
+      if (c.reply > 0) {
+        c.reply = Math.max(0, c.reply - dt);
+        lift += 0.22 * Math.sin(c.reply * Math.PI);
+      }
       if (!scale) continue;
       // Keep simulating hidden animals so they can wander back into view.
       if (reduced && c.dir.dot(this.planet.view) < 0.2) continue;

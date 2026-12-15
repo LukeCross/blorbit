@@ -21,6 +21,7 @@ function getZTexture() {
 const GREY = new THREE.Color(0x77707e);
 const tmp = new THREE.Color();
 const basis = new THREE.Matrix4();
+const local = new THREE.Vector3();
 
 // A sleeping creature curled up in the middle of its region. Wakes when the region blooms.
 export class Creature {
@@ -31,6 +32,12 @@ export class Creature {
     this.t = 0;
     this.scene = scene;
     this.size = 0.5;
+    this.blink = 2.6 + dir.x;
+    this.greeting = 0;
+    this.matching = false;
+    this.curious = 0;
+    this.visit = 0;
+    this.visitor = null;
 
     this.group = new THREE.Group();
     this.group.matrixAutoUpdate = false;
@@ -51,7 +58,7 @@ export class Creature {
 
     const skin = SKINS[id];
     this.model.add(new THREE.Mesh(
-      new THREE.SphereGeometry(1, 64, 48),
+      new THREE.SphereGeometry(1, 40, 28),
       bodyMaterial(id),
     ));
     this.accessories = buildAccessories(id);
@@ -107,7 +114,7 @@ export class Creature {
     this.zs.push(s);
   }
 
-  update(dt, time, blobPos) {
+  update(dt, time, blob, neighbours) {
     this.t += dt;
     this.accessories.userData.animate(time * (this.state === 'sleeping' ? 0.2 : 1));
 
@@ -130,6 +137,9 @@ export class Creature {
       this.model.scale.set(this.size * (1 + breathe * 0.03), this.size * (0.78 + breathe * 0.04), this.size * (1 + breathe * 0.03));
       this.model.position.y = this.size * 0.72;
       this.model.rotation.z = 0.25;
+      // Stir a little as the player rolls past, without waking up early.
+      const near = this.dir.dot(blob.p) > 0.94;
+      this.eyes.userData.setOpen(near ? 0.24 * Math.max(0, Math.sin(time * 3)) : 0);
       this.zTimer -= dt;
       if (this.zTimer <= 0) {
         this.spawnZ();
@@ -147,7 +157,7 @@ export class Creature {
       } else if (t < 0.95) {
         // big happy spinning hop
         const k = (t - 0.25) / 0.7;
-        this.eyes.userData.setOpen(1);
+        this.eyes.userData.setOpen(Math.min(1, k * 6, 0.04 + Math.abs(k - 0.38) * 8));
         this.model.position.y = this.size * 0.75 + Math.sin(k * Math.PI) * 1.6;
         this.model.scale.set(this.size * 0.92, this.size * 1.12, this.size * 0.92);
         this.yaw.rotation.y = k * Math.PI * 2;
@@ -161,18 +171,41 @@ export class Creature {
         this.t = 0;
       }
     } else {
-      // idle: little hops, turn to watch the blob
+      const near = this.dir.dot(blob.p) > 0.87;
+      const match = near && blob.skinId === this.id;
+      if (match && !this.matching) this.greeting = 0.9;
+      this.matching = match;
+      this.greeting = Math.max(0, this.greeting - dt);
+      const hello = Math.abs(Math.sin(this.greeting * 2 * Math.PI / 0.9));
+
+      // Now and then, nod at a passing local and let it bob in reply.
+      this.visit -= dt;
+      if (this.visit <= 0) {
+        this.visit = 5 + this.dir.y;
+        this.visitor = !near && neighbours.find(c => !c.def.jumper && this.dir.dot(c.dir) > 0.955);
+        if (this.visitor) this.visitor.reply = 1;
+      }
+      const visiting = !near && this.visitor && this.visitor.reply > 0;
+      if (visiting) local.copy(this.visitor.dir).multiplyScalar(this.ground);
+      else local.copy(blob.position);
+      this.group.worldToLocal(local);
+      const d = Math.atan2(local.x, local.z) - this.yaw.rotation.y;
+      const turn = Math.atan2(Math.sin(d), Math.cos(d));
+      this.yaw.rotation.y += turn * Math.min(1, dt * (near ? 6 : 3));
+      this.eyes.userData.look(0.045 * Math.sin(turn));
+
+      this.blink -= dt;
+      if (this.blink < 0) this.blink = 3.4 + Math.sin(this.t);
+      this.eyes.userData.setOpen(Math.min(1, Math.abs(this.blink - 0.085) / 0.085));
+      const stopped = near && Math.abs(blob.speed) < 0.15;
+      this.curious += ((stopped ? 1 : 0) - this.curious) * Math.min(1, dt * 4);
+      this.model.rotation.z = this.curious * (0.19 + 0.04 * Math.sin(this.t * 3));
+      this.model.rotation.x = visiting ? 0.24 * Math.sin(this.visitor.reply * Math.PI * 2) : 0;
       const k = (this.t % 1.6) / 1.6;
       const hop = k < 0.3 ? Math.sin((k / 0.3) * Math.PI) : 0;
-      this.model.position.y = this.size + hop * 0.35;
-      this.model.scale.set(this.size, this.size * (1 + hop * 0.08), this.size);
-      if (blobPos) {
-        const local = this.group.worldToLocal(blobPos.clone());
-        const target = Math.atan2(local.x, local.z);
-        let d = target - this.yaw.rotation.y;
-        d = Math.atan2(Math.sin(d), Math.cos(d));
-        this.yaw.rotation.y += d * Math.min(1, dt * 4);
-      }
+      const jump = Math.max(hop * (1 - this.curious) * 0.35, hello * 0.65);
+      this.model.position.y = this.size + jump;
+      this.model.scale.set(this.size, this.size * (1 + jump * 0.24), this.size);
     }
   }
 

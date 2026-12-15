@@ -57,6 +57,7 @@ src/planet.js  Icosphere terrain (terrain() switch), biome layout, patches ("spo
 src/galaxies.js  GALAXIES definitions, unlock rules, startup sanity checks
 src/biomes.js  BIOMES: terrain, colours, props, critters, particles, patches, finds
 src/props.js   PROP_KINDS: procedural low-poly prop models (instanced)
+src/propLight.js  Baked vertex shading and the wind shader for restored plants
 src/skins.js   SKINS (one per creature) and buildAccessories(): the creature's features
 src/creature.js  Sleeping/waking creature placed in each biome (uses skins)
 src/critters.js  Instanced wandering critters (KINDS)
@@ -173,7 +174,7 @@ id: {
 Existing terrains: `rolling gentle basin dunes peaks beach volcano bumps city islands cliffs hillocks` (see `terrain()` in `planet.js`; add a case there for a new one). Reuse existing prop and critter kinds where they fit; list kinds with `grep -oE "^  [a-zA-Z]+: \{$" src/props.js`.
 
 ### 6.3 `src/props.js` (new props)
-Add kinds to `PROP_KINDS` before the closing `};` (above `NO_DEAD`). Shape: `{ scale: [min, max], parts: () => [{ geo, mat, color? }] }`. Helpers at the top: `lambert`, `unlit` (glowing, blooms), `pick([...])` / `fromGround(lo, hi)` (per-instance tint), `merge`, `box`, `rbox`, `lathe`, `rod`, `radial`, `stripes`. Use `mat: lambert(0xffffff)` plus a `color` function when you want per-instance colour variety. Tiny/plentiful kinds that shouldn't get a withered stand-in go in `NO_DEAD`.
+Add kinds to `PROP_KINDS` before the closing `};` (above `NO_DEAD`). Shape: `{ scale: [min, max], parts: () => [{ geo, mat, color? }] }`. Helpers at the top: `lambert`, `unlit` (glowing, blooms), `pick([...])` / `fromGround(lo, hi)` (per-instance tint), `merge`, `box`, `rbox`, `lathe`, `rod`, `radial`, `stripes`. Use `mat: lambert(0xffffff)` plus a `color` function when you want per-instance colour variety. Tiny/plentiful kinds that shouldn't get a withered stand-in go in `NO_DEAD`. `shadeProp` uses each part's normals and the whole model's height map to bake vertex colours. Register flexible plants in `stems` or `trees` in `src/propLight.js` for wind, keeping the root at y=0. The returned sway strength expands the horizon culling bound. `Planet.shadeFoot` bakes contact shadows for larger props into the terrain palettes.
 
 ### 6.4 `src/skins.js` (one skin per creature)
 1. Add `id: { name: 'X Blob', emoji, body: 0x..., slime: 0x... }` to `SKINS`.
@@ -183,7 +184,7 @@ Add kinds to `PROP_KINDS` before the closing `};` (above `NO_DEAD`). Shape: `{ s
 5. Gotcha: `mesh.scale.set(...)` returns a Vector3, not the mesh. Create the mesh in a const, set the scale, then `g.add(it)`.
 
 ### 6.5 `src/critters.js` (only if you need a new critter)
-Add to `KINDS` (`flying`, `speed`, `hover`, `turn`, `build()` returning `{ g, wings?, glow? }`). `fish` is a jumper that leaps out of water; use a flying critter for things that swim around. Each species is built once and instanced. Bake rigid transforms into the geometries and use the wings helper for flapping parts. Give the kind a `palette` and use `TINT` for parts that vary in colour per animal.
+Add to `KINDS` (`flying`, `speed`, `hover`, `turn`, `build()` returning `{ g, wings?, glow? }`). `fish` is a jumper that leaps out of water; use a flying critter for things that swim around. Flying critters gather briefly on restoration and disperse. Awake creatures watch the blob, greet a matching skin and nod at passing critters. Each species is built once and instanced. Bake rigid transforms into the geometries and use the wings helper for flapping parts. Give the kind a `palette` and use `TINT` for parts that vary in colour per animal.
 
 ### 6.6 `src/audio.js`
 Add a `case '<biomeId>':` per biome in the ambient switch (above `default:`), and an entry per biome in the `rollTimbre` object in `setBiome` (`[filter centre, Q, low thump]`). Helpers: `this.tone`, `this.noiseBurst`, `this.birdChirp`, `midi`, `pentaStep`.

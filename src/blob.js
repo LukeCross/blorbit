@@ -34,7 +34,7 @@ export class Blob {
     this.squash.scale.setScalar(this.radius);
     this.group.add(this.squash);
 
-    this.uniforms = { uTime: { value: 0 }, uWobble: { value: 0.04 }, uRoll: { value: 0 }, uRim: { value: new THREE.Color(0xffffff) } };
+    this.uniforms = { uTime: { value: 0 }, uWobble: { value: 0.04 }, uRoll: { value: 0 }, uRipple: { value: 1 }, uRim: { value: new THREE.Color(0xffffff) } };
     // Fake jelly: plain translucency plus a bright, more opaque rim. Real glass (transmission)
     // made the GPU render the whole scene twice every frame, so this keeps the look cheaply.
     this.material = shiny(SKINS.classic.body, {
@@ -46,32 +46,59 @@ export class Blob {
     this.material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
+        .replace('#include <common>', '#include <common>\nuniform vec3 uRim; varying float vHeight;')
         .replace(
           '#include <tonemapping_fragment>',
-          `float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
-          gl_FragColor.rgb += uRim * rim * 0.55;
-          gl_FragColor.a = mix(gl_FragColor.a, 1.0, rim * 0.7);
+          `float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+          float rim = edge * edge;
+          // Two curved reflections from the sky, stretched along the upper edge.
+          vec2 arc = vec2(normal.x + 0.38, normal.y - 0.57);
+          arc.y += arc.x * (arc.x * 0.78 - 0.54);
+          float gleam = 1.0 - smoothstep(0.48, 1.0, dot(arc * arc, vec2(16.0, 180.0)));
+          vec2 bead = normal.xy - vec2(-0.66, 0.29);
+          gleam += 1.0 - smoothstep(0.001, 0.005, dot(bead, bead));
+          gl_FragColor.rgb *= mix(vec3(0.57, 0.64, 0.8), vec3(1.03), smoothstep(-0.9, 0.55, vHeight));
+          gl_FragColor.rgb += uRim * (rim * 0.95 + edge * 0.12) + vec3(gleam * 1.3);
+          gl_FragColor.a = mix(gl_FragColor.a, 1.0, min(1.0, rim + gleam * 0.85));
           #include <tonemapping_fragment>`,
         );
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWobble;\nuniform float uRoll;')
+        .replace('#include <common>', `#include <common>
+          uniform float uTime, uWobble, uRoll, uRipple;
+          varying float vHeight;`)
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>
+          // Differentiate the travelling wobble in the rolling frame, then
+          // rotate its slope back so the specular highlight follows the jelly.
+          float cr = cos(uRoll), sr = sin(uRoll);
+          mat2 roll = mat2(cr, -sr, sr, cr);
+          vec3 freq = vec3(3.1, 3.7, 2.9);
+          vec3 phase = vec3(position.x, roll * position.yz) * freq + uTime * vec3(6.0, 5.3, 4.7);
+          vec3 wave = sin(phase);
+          float offset = wave.x * wave.y * wave.z * uWobble;
+          vec3 slope = cos(phase) * wave.yzx * wave.zxy * freq * uWobble;
+          slope.yz = slope.yz * roll;
+          if (uRipple < 1.0) {
+            float a = 0.028 * (1.0 - uRipple);
+            float ring = position.y * 10.0 - uRipple * 21.0;
+            offset += sin(ring) * a;
+            slope.y += cos(ring) * a * 10.0;
+          }
+          objectNormal = normalize(normal * (1.0 + offset + dot(slope, normal)) - slope);
+          float base = 1.0 - smoothstep(-1.0, -0.45, position.y + normal.y * offset);
+          objectNormal.y *= 1.0 + base * 1.5;`,
+        )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-          // wobble pattern is sampled in the rolling frame so the jelly ripples tumble with the blob
-          float cr = cos(uRoll), sr = sin(uRoll);
-          vec3 rp = vec3(position.x, position.y * cr + position.z * sr, -position.y * sr + position.z * cr);
-          float w = sin(rp.x * 3.1 + uTime * 6.0) * sin(rp.y * 3.7 + uTime * 5.3) * sin(rp.z * 2.9 + uTime * 4.7);
-          transformed += normal * w * uWobble;
-          // the bottom squishes flat against the ground (ground frame, so it never rolls away)
-          // smoothly blended into a flatter base (no crease where the flattening starts)
-          float base = smoothstep(-0.45, -1.0, transformed.y);
+          transformed += normal * offset;
           transformed.y = mix(transformed.y, -0.62 + (transformed.y + 0.62) * 0.4, base);
-          transformed.xz *= 1.0 + base * 0.08;`,
+          transformed.xz *= 1.0 + base * 0.08;
+          vHeight = transformed.y;`,
         );
     };
-    this.body = new THREE.Mesh(isSmooth() ? new THREE.SphereGeometry(1, 64, 48) : new THREE.SphereGeometry(1, 96, 72), this.material);
+    this.body = new THREE.Mesh(isSmooth() ? new THREE.SphereGeometry(1, 48, 32) : new THREE.SphereGeometry(1, 72, 48), this.material);
     this.squash.add(this.body);
 
     // Everything with a face or features lives in the roller, which tumbles as the blob rolls.
@@ -79,12 +106,15 @@ export class Blob {
     this.squash.add(this.roller);
 
     // Little bubbles suspended inside: they tumble as the blob rolls
-    this.bubbles = new THREE.Group();
-    const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 });
+    const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false });
+    this.bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), bubbleMat, 7);
+    this.bubbles.renderOrder = -1;
+    const bubble = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
     for (let i = 0; i < 7; i++) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.06 + Math.random() * 0.08, 10, 8), bubbleMat);
-      b.position.randomDirection().multiplyScalar(0.25 + Math.random() * 0.4);
-      this.bubbles.add(b);
+      const r = 0.055 + Math.random() * 0.075;
+      pos.randomDirection().multiplyScalar(0.32 + Math.random() * 0.35);
+      this.bubbles.setMatrixAt(i, bubble.makeScale(r, r, r).setPosition(pos));
     }
     this.roller.add(this.bubbles);
 
@@ -117,6 +147,10 @@ export class Blob {
   placeAt(dir, forward) {
     this.p.copy(dir).normalize();
     this.f.copy(forward).projectOnPlane(this.p).normalize();
+  }
+
+  ripple() {
+    this.uniforms.uRipple.value = 0;
   }
 
   // Squish impulse used when something exciting happens
@@ -188,6 +222,7 @@ export class Blob {
     this.uniforms.uRoll.value = this.rollAngle;
     this.bubbles.rotation.y = time * 0.3;
 
+    this.uniforms.uRipple.value = Math.min(1, this.uniforms.uRipple.value + dt / 0.48);
     this.uniforms.uTime.value = time;
     this.uniforms.uWobble.value = Math.max(0, this.wobble);
 

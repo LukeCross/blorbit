@@ -65,6 +65,54 @@ function shellFan() {
   return geo;
 }
 
+// Distort by position so vertices shared by adjacent faces stay together.
+export function stone(radius) {
+  const geo = new THREE.IcosahedronGeometry(radius, 1);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const f = 1 + 0.13 * Math.sin((4 * x + 7 * z + y) / radius);
+    p.setXYZ(i, x * f + y * 0.18, Math.min(y * f, radius * 0.76), z * f);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function blossom() {
+  const petal = new THREE.OctahedronGeometry(1).scale(0.044, 0.024, 0.068);
+  const p = petal.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 5 * p.getZ(i) ** 2);
+  petal.computeVertexNormals();
+  const petals = radial(5, (a) => petal.clone().rotateX(-0.36).translate(0, 0.41, 0.054).rotateY(a));
+  return merge(petals, new THREE.IcosahedronGeometry(0.046).translate(0, 0.427, 0));
+}
+
+function mushroom(radius, glow) {
+  const stem = lathe([[0.075, 0], [0.055, 0.12], [0.045, 0.23], [0.064, 0.3]], 7);
+  const p = stem.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + 0.032 * Math.sin(p.getY(i) * 11));
+  stem.computeVertexNormals();
+  const dots = radial(5, (a, i) => new THREE.IcosahedronGeometry(i % 2 ? 0.022 : 0.032)
+    .scale(1, 0.42, 1).translate(0, radius, 0).rotateX(0.42 + 0.12 * i).rotateY(a).translate(0, 0.28, 0));
+  const cap = new THREE.SphereGeometry(radius, 12, 4, 0, 2 * Math.PI, 0, Math.PI / 2).translate(0, 0.28, 0);
+  const lip = new THREE.TorusGeometry(radius - 0.009, 0.013, 3, 12).rotateX(Math.PI / 2).translate(0, 0.28, 0);
+  return [
+    { geo: merge(stem, dots, lip), mat: lambert(glow ? 0xe8e0ff : 0xfff3e0) },
+    { geo: cap, mat: (glow ? unlit : lambert)(0xffffff), color: pick(glow ? [0x5ff0ff, 0xc77dff, 0xff7ad9, 0x7dffb0] : [0xff5a5a, 0xffa94d, 0xffe0f0]) },
+  ];
+}
+
+function cactusArm(r, h, x, y) {
+  const geo = lathe([[0, -h / 2 - r], [r, -h / 2], [r, h / 2], [r * 0.67, h / 2 + r * 0.8], [0, h / 2 + r]], 12);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const f = (Math.floor(i / 5) % 2 ? 0.79 : 1) * (1 - 0.15 * p.getY(i) / h);
+    p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f);
+  }
+  geo.computeVertexNormals();
+  return geo.translate(x, y, 0);
+}
+
 export const PROP_KINDS = {
   grass: {
     scale: [0.7, 1.4],
@@ -77,7 +125,7 @@ export const PROP_KINDS = {
     scale: [0.8, 1.4],
     parts: () => [
       { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.4, 6).translate(0, 0.2, 0), mat: lambert(0x4f9a3a) },
-      { geo: new THREE.IcosahedronGeometry(0.085, 1).translate(0, 0.42, 0), mat: lambert(0xffffff), color: pick([0xfff6d6, 0xffd34d, 0xff8fb8, 0xc9a8ff, 0x8fd8ff]) },
+      { geo: blossom(), mat: lambert(0xffffff), color: pick([0xfff6d6, 0xffd34d, 0xff8fb8, 0xc9a8ff, 0x8fd8ff]) },
     ],
   },
   snowdrop: {
@@ -97,15 +145,15 @@ export const PROP_KINDS = {
   tree: {
     scale: [0.8, 1.5],
     parts: () => [
-      { geo: new THREE.CylinderGeometry(0.07, 0.11, 0.7, 10).translate(0, 0.35, 0), mat: lambert(0x7a5236) },
-      { geo: merge(new THREE.IcosahedronGeometry(0.42, 2).translate(0, 0.9, 0), new THREE.IcosahedronGeometry(0.3, 2).translate(0.2, 1.2, 0.05)), mat: lambert(0xffffff), color: fromGround(0.7, 1.0) },
+      { geo: new THREE.CylinderGeometry(0.055, 0.14, 0.7, 8).translate(0, 0.35, 0), mat: lambert(0x7a5236) },
+      { geo: merge(new THREE.IcosahedronGeometry(0.42, 1).translate(0, 0.9, 0), new THREE.IcosahedronGeometry(0.32, 1).translate(0.19, 1.19, 0.05), new THREE.IcosahedronGeometry(0.25, 1).translate(-0.31, 1.03, 0.08)), mat: lambert(0xffffff), color: fromGround(0.7, 1.0) },
     ],
   },
   bigOak: {
     scale: [1.5, 1.8],
     parts: () => [
-      { geo: new THREE.CylinderGeometry(0.1, 0.18, 0.8, 14).translate(0, 0.4, 0), mat: lambert(0x6e4a30) },
-      { geo: merge(new THREE.IcosahedronGeometry(0.5, 2).translate(0, 1.0, 0), new THREE.IcosahedronGeometry(0.38, 2).translate(0.3, 1.2, 0.1), new THREE.IcosahedronGeometry(0.35, 2).translate(-0.28, 1.15, -0.1)), mat: lambert(0xffffff), color: fromGround(0.7, 0.9) },
+      { geo: new THREE.CylinderGeometry(0.075, 0.2, 0.8, 10).translate(0, 0.4, 0), mat: lambert(0x6e4a30) },
+      { geo: merge(new THREE.IcosahedronGeometry(0.5, 1).scale(1, 1.18, 0.94).translate(0, 1.08, 0), new THREE.IcosahedronGeometry(0.38, 1).translate(0.3, 1.2, 0.1), new THREE.IcosahedronGeometry(0.35, 1).translate(-0.28, 1.15, -0.1)), mat: lambert(0xffffff), color: fromGround(0.7, 0.9) },
     ],
   },
   pine: {
@@ -120,13 +168,13 @@ export const PROP_KINDS = {
     scale: [0.8, 1.4],
     parts: () => [
       { geo: merge(
-        new THREE.CapsuleGeometry(0.13, 0.7, 2, 9).translate(0, 0.45, 0),
-        new THREE.CapsuleGeometry(0.08, 0.25, 2, 7).translate(0.22, 0.6, 0),
-        new THREE.CapsuleGeometry(0.08, 0.2, 2, 7).translate(-0.2, 0.45, 0),
+        cactusArm(0.13, 0.78, 0, 0.39),
+        cactusArm(0.08, 0.25, 0.22, 0.6),
+        cactusArm(0.08, 0.2, -0.2, 0.45),
         new THREE.CylinderGeometry(0.06, 0.06, 0.12, 10).rotateZ(Math.PI / 2).translate(0.15, 0.45, 0),
         new THREE.CylinderGeometry(0.06, 0.06, 0.1, 10).rotateZ(Math.PI / 2).translate(-0.13, 0.32, 0),
       ), mat: lambert(0x4fa65a) },
-      { geo: new THREE.IcosahedronGeometry(0.07, 1).translate(0, 0.92, 0), mat: lambert(0xffffff), color: pick([0xff7ab0, 0xffd34d, 0xff5a5a]) },
+      { geo: new THREE.IcosahedronGeometry(0.07, 0).translate(0, 0.92, 0), mat: lambert(0xffffff), color: pick([0xff7ab0, 0xffd34d, 0xff5a5a]) },
     ],
   },
   palm: {
@@ -156,7 +204,7 @@ export const PROP_KINDS = {
   },
   desertRock: {
     scale: [0.5, 1.2],
-    parts: () => [{ geo: new THREE.IcosahedronGeometry(0.25, 2).scale(1, 0.7, 1).translate(0, 0.1, 0), mat: lambert(0xffffff), color: pick([0xd98a5a, 0xc9764a, 0xe0a070]) }],
+    parts: () => [{ geo: stone(0.25).scale(1, 0.7, 1).translate(0, 0.1, 0), mat: lambert(0xffffff), color: pick([0xd98a5a, 0xc9764a, 0xe0a070]) }],
   },
   crystal: {
     scale: [0.6, 1.3],
@@ -171,17 +219,11 @@ export const PROP_KINDS = {
   },
   glowShroom: {
     scale: [0.6, 1.3],
-    parts: () => [
-      { geo: new THREE.CylinderGeometry(0.05, 0.07, 0.3, 10).translate(0, 0.15, 0), mat: lambert(0xe8e0ff) },
-      { geo: new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.28, 0), mat: unlit(0xffffff), color: pick([0x5ff0ff, 0xc77dff, 0xff7ad9, 0x7dffb0]) },
-    ],
+    parts: () => mushroom(0.18, true),
   },
   shroom: {
     scale: [0.6, 1.1],
-    parts: () => [
-      { geo: new THREE.CylinderGeometry(0.06, 0.08, 0.3, 10).translate(0, 0.15, 0), mat: lambert(0xfff3e0) },
-      { geo: new THREE.SphereGeometry(0.2, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.28, 0), mat: lambert(0xffffff), color: pick([0xff5a5a, 0xffa94d, 0xffe0f0]) },
-    ],
+    parts: () => mushroom(0.2, false),
   },
   fern: {
     scale: [0.8, 1.5],
@@ -220,8 +262,8 @@ export const PROP_KINDS = {
     scale: [0.9, 1.3],
     parts: () => [
       { geo: new THREE.CylinderGeometry(0.07, 0.1, 0.6, 10).translate(0, 0.3, 0), mat: lambert(0x7a5236) },
-      { geo: new THREE.IcosahedronGeometry(0.48, 2).translate(0, 0.9, 0), mat: lambert(0xffffff), color: pick([0x5fb84a, 0x4fa83e, 0x7ac85a]) },
-      { geo: merge(...[[0.3, 0.95, 0.3], [-0.35, 0.8, 0.15], [0.1, 1.2, -0.35], [-0.15, 1.05, 0.38], [0.38, 0.75, -0.2]].map(([x, y, z]) => new THREE.SphereGeometry(0.07, 10, 8).translate(x, y, z))), mat: lambert(0xffffff), color: pick([0xff3b3b, 0xff5a3a, 0xffd23a]) },
+      { geo: new THREE.IcosahedronGeometry(0.48, 1).translate(0, 0.9, 0), mat: lambert(0xffffff), color: pick([0x5fb84a, 0x4fa83e, 0x7ac85a]) },
+      { geo: merge(...[[0.3, 0.95, 0.3], [-0.35, 0.8, 0.15], [0.1, 1.2, -0.35], [-0.15, 1.05, 0.38], [0.38, 0.75, -0.2]].map(([x, y, z]) => new THREE.SphereGeometry(0.07, 7, 5).translate(x, y, z))), mat: lambert(0xffffff), color: pick([0xff3b3b, 0xff5a3a, 0xffd23a]) },
     ],
   },
   beehive: {
@@ -239,7 +281,7 @@ export const PROP_KINDS = {
     scale: [1.0, 1.4],
     parts: () => [
       { geo: new THREE.CylinderGeometry(0.025, 0.03, 0.9, 6).translate(0, 0.45, 0), mat: lambert(0x4a8a32) },
-      { geo: radial(8, (a) => new THREE.SphereGeometry(0.07, 10, 8).scale(1, 0.4, 1.8).translate(0, 0, 0.14).rotateY(a)).rotateX(1.2).translate(0, 0.92, 0.04), mat: lambert(0xffd23a) },
+      { geo: radial(8, (a) => new THREE.SphereGeometry(0.07, 6, 4).scale(1, 0.4, 1.8).rotateX(-0.22).translate(0, 0, 0.14).rotateY(a)).rotateX(1.2).translate(0, 0.92, 0.04), mat: lambert(0xffd23a) },
       { geo: new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10).rotateX(1.2).translate(0, 0.92, 0.05), mat: lambert(0x5a3a1a) },
     ],
   },
@@ -253,7 +295,7 @@ export const PROP_KINDS = {
   mossRock: {
     scale: [0.7, 1.3],
     parts: () => [
-      { geo: new THREE.IcosahedronGeometry(0.3, 1).scale(1, 0.75, 1).translate(0, 0.15, 0), mat: lambert(0x8a8890) },
+      { geo: stone(0.3).scale(1, 0.75, 1).translate(0, 0.15, 0), mat: lambert(0x8a8890) },
       { geo: new THREE.SphereGeometry(0.26, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2.5).translate(0, 0.17, 0), mat: lambert(0x5aa848) },
     ],
   },
@@ -329,7 +371,7 @@ export const PROP_KINDS = {
   },
   shell: {
     scale: [0.6, 1.1],
-    parts: () => [{ geo: shellFan(), mat: lambert(0xffffff), color: pick([0xffd8c8, 0xffe8b8, 0xf8c0d0, 0xffffff]) }],
+    parts: () => [{ geo: shellFan(), mat: shiny(0xffffff, { roughness: 0.3 }), color: pick([0xffd8c8, 0xffe8b8, 0xf8c0d0, 0xffffff]) }],
   },
   seaGrass: {
     scale: [0.7, 1.2],
@@ -357,7 +399,7 @@ export const PROP_KINDS = {
   lavaRock: {
     scale: [0.6, 1.3],
     parts: () => [
-      { geo: new THREE.IcosahedronGeometry(0.25, 1).scale(1, 0.75, 1).translate(0, 0.12, 0), mat: lambert(0x2e2628) },
+      { geo: stone(0.25).scale(1, 0.75, 1).translate(0, 0.12, 0), mat: lambert(0x2e2628) },
       { geo: merge(new THREE.BoxGeometry(0.03, 0.2, 0.03).translate(0.15, 0.14, 0.12), new THREE.BoxGeometry(0.2, 0.03, 0.03).translate(-0.05, 0.22, 0.17)), mat: unlit(0xff7a2a) },
     ],
   },
@@ -428,8 +470,8 @@ export const PROP_KINDS = {
   maple: {
     scale: [0.9, 1.5],
     parts: () => [
-      { geo: new THREE.CylinderGeometry(0.07, 0.11, 0.7, 10).translate(0, 0.35, 0), mat: lambert(0x5a3a2a) },
-      { geo: merge(new THREE.IcosahedronGeometry(0.45, 2).translate(0, 0.95, 0), new THREE.IcosahedronGeometry(0.3, 2).translate(-0.25, 1.2, 0.05), new THREE.IcosahedronGeometry(0.28, 2).translate(0.28, 0.8, -0.1)), mat: lambert(0xffffff), color: pick([0xe8502a, 0xf08a2a, 0xe8a830, 0xd83a3a]) },
+      { geo: new THREE.CylinderGeometry(0.055, 0.14, 0.7, 8).translate(0, 0.35, 0), mat: lambert(0x5a3a2a) },
+      { geo: merge(new THREE.IcosahedronGeometry(0.45, 1).translate(0, 0.95, 0), new THREE.IcosahedronGeometry(0.3, 1).translate(-0.25, 1.2, 0.05), new THREE.IcosahedronGeometry(0.31, 1).translate(0.32, 0.84, -0.1)), mat: lambert(0xffffff), color: pick([0xe8502a, 0xf08a2a, 0xe8a830, 0xd83a3a]) },
     ],
   },
   pumpkin: {
@@ -609,11 +651,15 @@ export const PROP_KINDS = {
     parts: () => {
       const tri = new THREE.Shape([new THREE.Vector2(-0.48, 0), new THREE.Vector2(0.48, 0), new THREE.Vector2(0, 0.4)]);
       const roof = new THREE.ExtrudeGeometry(tri, { depth: 0.7, bevelEnabled: false }).translate(0, 0.55, -0.35);
+      // Set the glass behind raised frames. The trim shares the door material.
+      const frames = [-0.22, 0.22].map((x) => new THREE.RingGeometry(0.099, 0.14, 4)
+        .rotateZ(Math.PI / 4).translate(x, 0.32, 0.328));
+      const trim = [-1, 1].map((s) => box(0.65, 0.045, 0.05, s * 0.24, 0.75, 0.35, 0, 0, -s * 0.695));
       return [
         { geo: box(0.8, 0.55, 0.6, 0, 0.275, 0), mat: lambert(0xffffff), color: pick([0xfff0d8, 0xd8ecff, 0xffe0e8, 0xe4f6dc, 0xf0e4ff]) },
         { geo: merge(roof, box(0.1, 0.22, 0.1, 0.22, 0.85, -0.1)), mat: lambert(0xffffff), color: pick([0xe07a7a, 0x7a9ae0, 0x9a7aaa, 0xe0a05a, 0x6ab8a0]) },
-        { geo: merge(new THREE.PlaneGeometry(0.14, 0.14).translate(-0.22, 0.32, 0.302), new THREE.PlaneGeometry(0.14, 0.14).translate(0.22, 0.32, 0.302), new THREE.PlaneGeometry(0.14, 0.14).rotateY(Math.PI / 2).translate(0.402, 0.32, 0)), mat: unlit(0xfff0c0) },
-        { geo: box(0.13, 0.26, 0.02, 0, 0.13, 0.305), mat: lambert(0x8a5a4a) },
+        { geo: merge(new THREE.PlaneGeometry(0.18, 0.18).translate(-0.22, 0.32, 0.303), new THREE.PlaneGeometry(0.18, 0.18).translate(0.22, 0.32, 0.303), new THREE.PlaneGeometry(0.14, 0.14).rotateY(Math.PI / 2).translate(0.402, 0.32, 0)), mat: unlit(0xfff0c0) },
+        { geo: merge(box(0.15, 0.29, 0.04, 0, 0.145, 0.305), ...frames, ...trim), mat: lambert(0x8a5a4a) },
       ];
     },
   },

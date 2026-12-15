@@ -50,7 +50,7 @@ Every planet is split into **4 biomes**, picked at random from its galaxy:
 
 Each biome has its own terrain, colours, sky tint, props, critters, ambient particles and soundscape. It's also scattered with smaller named **spots**, like a flower bed, an old dirt road, an oasis or a frozen lake. Slime enough of a spot to clear it, which earns a chime, a burst of nature and a chance at a collectible find.
 
-Clear every spot in a biome and the whole biome **auto-completes**. Its sleeping creature wakes up, and you unlock that creature as a **skin** for your blob.
+Clear every spot in a biome and the whole biome **auto-completes**. Its sleeping creature wakes up, and you unlock that creature as a **skin** for your blob. Stop nearby to see them tilt their head, or come back wearing their skin for a little double bounce. Watch for flying critters circling a freshly restored spot before they spread out.
 
 Restore all 4 biomes to finish the planet. Then warp to a brand new one or keep rolling around the one you just saved.
 
@@ -240,11 +240,11 @@ There are no models, textures or sound assets. Everything you see and hear is ge
 
 ### Props and critters
 - About 170 procedurally modelled prop types (trees, flowers, cacti, crystals, lanterns, lollipops and more) are rendered with **InstancedMesh**, so thousands of objects cost only a handful of draw calls.
-- Props grow in with an elastic "pop" when their patch of ground comes alive. Withered grey stand-ins mark where they'll appear.
+- Props grow in with an elastic "pop" when their patch of ground comes alive. Withered grey stand-ins mark where they'll appear. Prop shading is baked into vertex colours, including the shade from nearby surfaces above each vertex. Trees and landmarks cast soft contact shadows baked into the terrain colours. A vertex shader sways plants in the wind or current, with the roots held still. The sway is skipped if the device requests reduced motion.
 - Butterflies, bees, fireflies, birds, crabs, fish and other critters wander each biome. Ambient particles like pollen, snow and embers drift around too.
 
 ### The blob
-- The blob is a sphere with a **custom vertex shader** for jelly wobble and a squished, flattened base. It uses a cheap translucent material with a shader-injected rim light to fake a glassy water-bag look.
+- The blob is a sphere with a **custom vertex shader** for jelly wobble and a squished, flattened base. It uses a translucent material with a bright rim, curved highlights and shading that follows the wobble. Picking up stardust sends a ripple across the surface.
 - Spring physics drive the squash, stretch and jiggle. The eyes, accessories and suspended bubbles live in a "roller" group that genuinely tumbles as the blob rolls, then rocks back upright when it stops.
 
 ### Space backdrop
@@ -289,6 +289,7 @@ src/
   galaxies.js       Galaxy definitions (which biomes belong to which galaxy) and unlock rules
   biomes.js         The 45 biome definitions (terrain, colours, props, critters, finds)
   props.js          Procedural prop models
+  propLight.js      Baked prop shading and plant sway
   blob.js           The player blob: movement, rolling, jelly shader, squash and stretch
   skins.js          Creature skins: accessories, body materials, eyes
   creature.js       Sleeping/waking creatures on each biome

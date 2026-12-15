@@ -162,6 +162,11 @@ function tubeGroup(tube, mat) {
 
 // ---------------------------------------------------------------- accessories
 
+function earFlick(t, side) {
+  const k = (t + (side < 0 ? 1.7 : 0)) % 5.2;
+  return k < 0.32 ? Math.sin(k * 19.63) * (1 - k / 0.32) * 0.32 : 0;
+}
+
 export function buildAccessories(id) {
   const g = new THREE.Group();
   const anims = [];
@@ -180,7 +185,7 @@ export function buildAccessories(id) {
       inner.scale.set(1, 1, 0.4);
       ear.add(outer, inner);
       g.add(ear);
-      anims.push((t) => (ear.rotation.z = -s * (0.36 + Math.sin(t * 1.7 + s) * 0.05)));
+      anims.push((t) => (ear.rotation.z = -s * (0.36 + Math.sin(t * 1.7 + s) * 0.05 + earFlick(t, s))));
     }
     // bushy tail that fades to a white tip
     const tail = new THREE.Group();
@@ -298,7 +303,7 @@ export function buildAccessories(id) {
       n.position.z = 0.03;
       ear.add(o, n);
       g.add(ear);
-      anims.push((t) => (ear.rotation.x = -0.15 + Math.sin(t * 2.5 + s * 0.7) * 0.1));
+      anims.push((t) => (ear.rotation.x = -0.15 + Math.sin(t * 2.5 + s * 0.7) * 0.1 + earFlick(t, s)));
     }
     g.add(mesh(sphere(0.24), white, 0, -0.15, -0.97));
   }
@@ -445,7 +450,7 @@ export function buildAccessories(id) {
       const tuft = mesh(roundedCone(0.05, 0.16, 0.5, 12), fur(0x9a5a3a), 0, 0.26, 0);
       ear.add(outer, tuft);
       g.add(ear);
-      anims.push((t) => (ear.rotation.z = -s * (0.25 + Math.sin(t * 3.1 + s) * 0.06)));
+      anims.push((t) => (ear.rotation.z = -s * (0.25 + Math.sin(t * 3.1 + s) * 0.06 + earFlick(t, s))));
     }
     // a big bushy tail curling up over the back, paler towards the tip
     const tail = new THREE.Group();
@@ -513,7 +518,7 @@ export function buildAccessories(id) {
       flap.scale.set(1, 1, 0.55);
       ear.add(flap);
       g.add(ear);
-      anims.push((t) => (ear.rotation.z = s * Math.sin(t * 5 + s) * 0.12));
+      anims.push((t) => (ear.rotation.z = s * Math.sin(t * 5 + s) * 0.12 + earFlick(t, s)));
     }
     g.add(surfacePatch(fur(0xfff4e0), [0, -0.05, 1], 0.36, 1.2, 0.85, 0.9));
     const nose = onSurface(mesh(sphere(0.085), gloss(0x2a1f2a)), [0, 0.42, 0.9], 1.02);
@@ -616,7 +621,7 @@ export function buildAccessories(id) {
       flap.rotation.z = s * -0.5;
       ear.add(flap);
       g.add(ear);
-      anims.push((t) => (ear.rotation.z = s * Math.sin(t * 3.4 + s) * 0.12));
+      anims.push((t) => (ear.rotation.z = s * Math.sin(t * 3.4 + s) * 0.12 + earFlick(t, s)));
     }
   }
 
@@ -1536,14 +1541,14 @@ export function buildEyes(lift = false) {
     else e.position.set(s * 0.3, 0.58, 0.76);
     e.rotation.x = lift ? -0.3 : -0.45;
     e.rotation.y = s * 0.18;
-    const ball = mesh(sphere(0.2, 48, 32), white);
+    const ball = mesh(sphere(0.2, 32, 22), white);
     ball.scale.set(1, 1.08, 0.75);
     // the pupil hugs the eyeball's surface instead of poking out of it
-    const pupil = mesh(sphere(0.125, 40, 28), iris, 0, -0.01, 0.1);
+    const pupil = mesh(sphere(0.125, 28, 18), iris, 0, -0.01, 0.1);
     pupil.scale.set(1, 1.1, 0.55);
-    const shine1 = mesh(sphere(0.042, 20, 14), shine, 0.045, 0.055, 0.165);
-    const shine2 = mesh(sphere(0.02, 16, 12), shine, -0.04, -0.045, 0.16);
-    const closed = mesh(new THREE.TorusGeometry(0.11, 0.022, 12, 32, Math.PI), lid, 0, 0.02, 0.15);
+    const shine1 = mesh(sphere(0.042, 12, 8), shine, 0.045, 0.055, 0.165);
+    const shine2 = mesh(sphere(0.02, 10, 6), shine, -0.04, -0.045, 0.16);
+    const closed = mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 24, Math.PI), lid, 0, 0.02, 0.15);
     closed.rotation.z = Math.PI;
     const open = new THREE.Group();
     open.add(ball, pupil, shine1, shine2);

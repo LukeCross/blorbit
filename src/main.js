@@ -890,7 +890,7 @@ function spawnCritters(list, center, radius, delay = 0) {
   const c = critters;
   setTimeout(() => {
     if (c !== critters) return;
-    for (const [kind, n] of list) for (let i = 0; i < n; i++) critters.spawn(kind, center, radius);
+    for (const [kind, n] of list) for (let i = 0; i < n; i++) critters.spawn(kind, center, radius, delay > 0);
   }, delay);
 }
 
@@ -1563,6 +1563,7 @@ function updatePlay(dt) {
     $('shop-btn').classList.add('bump');
   }
   if (got.length) {
+    blob.ripple();
     refreshDust();
     dustSaveTimer = 1;
   }
@@ -1723,7 +1724,7 @@ function frame(nowMs) {
   updateGoalHint();
   planet.uniforms.uGuide.value = Math.max(0, 1 - save.spotsDone / GUIDE_SPOTS);
   if (!paused) planet.update(dt, state === 'title' ? null : onPop);
-  creatures.forEach((c) => c.update(dt, gameTime, blob.position));
+  creatures.forEach((c) => c.update(dt, gameTime, blob, critters.list));
   if (!paused) particles.update(dt);
   updateCamera(realDt);
   planet.cullProps(camera.position);

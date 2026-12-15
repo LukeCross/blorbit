@@ -3,7 +3,8 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeNoise3, mulberry32 } from './noise.js';
 import { BIOMES } from './biomes.js';
 import { GALAXIES } from './galaxies.js';
-import { PROP_KINDS, NO_DEAD } from './props.js';
+import { shadeProp, addWind } from './propLight.js';
+import { PROP_KINDS, NO_DEAD, stone } from './props.js';
 import { matte } from './quality.js';
 
 export const NUM_REGIONS = 4;
@@ -71,11 +72,12 @@ const frag = /* glsl */ `
     float nz = vnoise(vP * 1.4) * 0.6 + vnoise(vP * 5.0) * 0.4;
     float fine = vnoise(vP * 22.0);
 
-    vec3 dead = vDead * (0.8 + 0.4 * nz);
+    vec3 dead = mix(vDead, vec3(dot(vDead, vec3(0.3, 0.6, 0.1))), 0.16);
+    dead *= vec3(0.88, 0.94, 1.04) * (0.71 + 0.44 * nz + 0.1 * fine);
     float crack = 1.0 - smoothstep(0.0, 0.03, abs(vnoise(vP * 3.0) - 0.5)); // edges in order: reversed ones are undefined on some mobile GPUs
-    dead *= 1.0 - crack * 0.1;
+    dead *= 1.0 - crack * 0.19;
 
-    vec3 alive = vAlive * (0.78 + 0.45 * nz);
+    vec3 alive = vAlive * mix(vec3(0.62, 0.74, 0.86), vec3(1.44, 1.36, 1.14), nz);
     alive = mix(alive, alive * 1.35 + 0.04, smoothstep(0.72, 0.8, fine) * 0.5 * (1.0 - sand));
 
     // sand ripples
@@ -158,14 +160,16 @@ const frag = /* glsl */ `
     vec3 H = normalize(L + V);
     float wspec = pow(max(dot(N, H), 0.0), 90.0) * vWater * 1.2;
     float spec = pow(max(dot(N, H), 0.0), 70.0);
-    col = mix(col, uSlimeCol * (0.55 + diff * 0.6), slime * 0.55);
-    col += uSlimeCol * slime * 0.06 + vec3(spec * slime * 0.8) + vec3(wspec);
+    col = mix(col, uSlimeCol * (0.55 + diff * 0.6), slime * 0.6);
+    col += uSlimeCol * slime * 0.06 + vec3((spec * 1.1 + smoothstep(0.68, 0.82, fine) * 0.2) * slime) + vec3(wspec);
 
     s7 = col;
     // clamped: dot(N, V) can round to just over 1.0, and pow() of a negative base is undefined
     float fres = pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 3.0);
     col += vec3(1.0, 0.86, 0.96) * fres * 0.14;
-    col += (vAlive * 1.2 + 0.45) * flash;
+    // A narrow warm crest followed by the softer colour of the returning biome.
+    col += flash * (vAlive * 1.25 + vec3(0.24, 0.35, 0.31));
+    col += vec3(0.66, 0.46, 0.23) * smoothstep(0.38, 0.6, flash);
     s8 = col;
 
     // lava and other glowing ground ignores lighting
@@ -242,13 +246,15 @@ function swapInstance({ array, itemSize }, i, j) {
 // (mesh.count grows) and withered stand-ins are packed and removed as they shrink away,
 // so the GPU never processes hidden props.
 class PropLayer {
-  constructor(kind, items, trigger, rand, withDead) {
+  constructor(kind, items, trigger, rand, withDead, planet) {
     this.kind = kind;
     this.items = items;
     this.trigger = trigger;
     this.pending = [];
     this.duration = 0.5;
     const parts = PROP_KINDS[kind].parts();
+    shadeProp(parts);
+    const sway = addWind(kind, parts, planet.galaxy, planet.uniforms.uTime);
     const n = items.length;
     this.colors = parts.map(({ color }) => (color ? items.map((it) => pastel(color(it, rand))) : null));
     this.meshes = parts.map(({ geo, mat }) => {
@@ -266,7 +272,9 @@ class PropLayer {
       const a = geo.attributes.position;
       for (let i = 0; i < a.count; i++) maxSq = Math.max(maxSq, a.getX(i) ** 2 + a.getY(i) ** 2 + a.getZ(i) ** 2);
     }
-    this.extent = Math.sqrt(maxSq);
+    // A horizontal shear by s lengthens a unit vector by at most
+    // sqrt(1 + s²/4) + s/2, even as its wind direction changes.
+    this.extent = Math.sqrt(maxSq) * (Math.sqrt(1 + sway * sway / 4) + sway / 2);
 
     // grey, slightly slumped versions stand in until the area is restored
     this.deadMeshes = [];
@@ -281,7 +289,7 @@ class PropLayer {
       it.dead = withDead && rand() < 0.7;
     });
     if (withDead) {
-      const deadMat = matte(0xffffff, { roughness: 0.9 });
+      const deadMat = matte(0xffffff, { roughness: 0.9, vertexColors: true });
       const deadItems = items.map((it, i) => (it.dead ? i : -1)).filter((i) => i >= 0);
       this.deadMeshes = parts.map(({ geo }) => {
         const m = new THREE.InstancedMesh(geo, deadMat, Math.max(1, deadItems.length));
@@ -289,11 +297,14 @@ class PropLayer {
         m.count = deadItems.length;
         return m;
       });
+      const lean = new THREE.Quaternion();
       deadItems.forEach((i, slot) => {
         const it = items[i];
         this.deadSlot[i] = slot;
         this.deadAt[slot] = i;
-        this.m.compose(it.pos, it.quat, this.s.set(it.scale * 0.9, it.scale * 0.75, it.scale * 0.9));
+        const tilt = sway ? 0.12 + 0.08 * Math.sin(it.v) : 0;
+        it.deadQuat = tilt ? it.quat.clone().multiply(lean.set(0, 0, Math.sin(tilt), Math.cos(tilt))) : it.quat;
+        this.m.compose(it.pos, it.deadQuat, this.s.set(it.scale * 0.9, it.scale * 0.68, it.scale * 0.9));
         this.deadMeshes.forEach((m) => {
           m.setMatrixAt(slot, this.m);
           m.setColorAt(slot, it.deadCol);
@@ -392,7 +403,7 @@ class PropLayer {
         if (shrink === 0) this.removeDead(i);
         else {
           const ds = shrink * it.scale;
-          this.m.compose(it.pos, it.quat, this.s.set(ds * 0.9, ds * 0.75, ds * 0.9));
+          this.m.compose(it.pos, it.deadQuat, this.s.set(ds * 0.9, ds * 0.68, ds * 0.9));
           this.deadMeshes.forEach((m) => m.setMatrixAt(this.deadSlot[i], this.m));
         }
       }
@@ -955,7 +966,7 @@ export class Planet {
         return p.done >= 0 && (this.time - p.done) * p.waveSpeed >= it.dist;
       },
     };
-    this.layers = Object.values(groups).map((g) => new PropLayer(g.kind, g.items, triggers[g.trigger], this.rand, g.trigger !== 'life' && !NO_DEAD.has(g.kind)));
+    this.layers = Object.values(groups).map((g) => new PropLayer(g.kind, g.items, triggers[g.trigger], this.rand, g.trigger !== 'life' && !NO_DEAD.has(g.kind), this));
     // Wake only props reached by paint or a completion wave.
     this.lifeProps = new Map();
     this.regionProps = this.defs.map(() => []);
@@ -973,17 +984,55 @@ export class Planet {
       });
     }
 
+    // Bake contact shadows into the two terrain palettes. The existing life
+    // blend brings them in, and overlapping footprints never go pitch black.
+    const live = new Float32Array(this.count), dead = new Float32Array(this.count);
+    for (const layer of this.layers) {
+      if (layer.extent < 0.75) continue;
+      for (const it of layer.items) {
+        const radius = Math.min(1.1, 0.17 + layer.extent * it.scale * 0.29);
+        this.shadeFoot(it, radius, live, it.dead ? dead : null);
+      }
+    }
+
     // bare rocks so the dead world has some shape
     const rocks = this.sample(Array.from({ length: this.count }, (_, i) => i).filter((i) => this.patchId[i] < 0), 30);
-    const rockMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.35, 2), matte(0xcdc4d8, { roughness: 0.9 }), rocks.length);
+    const rock = { geo: stone(0.35), mat: matte(0xcdc4d8, { roughness: 0.9 }) };
+    shadeProp([rock]);
+    const rockMesh = new THREE.InstancedMesh(rock.geo, rock.mat, rocks.length);
     const m = new THREE.Matrix4();
     rocks.forEach((i, k) => {
       const it = this.propAt(i, 0.5 + this.rand() * 1.1, 0);
       m.compose(it.pos, it.quat, new THREE.Vector3(it.scale, it.scale * 0.7, it.scale));
       rockMesh.setMatrixAt(k, m);
+      this.shadeFoot(it, 0.46 * it.scale, live, dead);
     });
     rockMesh.frustumCulled = false;
     this.group.add(rockMesh);
+    for (let i = 0; i < this.count; i++) {
+      for (let c = 0; c < 3; c++) {
+        this.aliveVert[i * 3 + c] *= 1 - live[i];
+        this.deadVert[i * 3 + c] *= 1 - dead[i];
+      }
+    }
+  }
+
+  shadeFoot(it, radius, live, dead) {
+    const inv = 1 / it.pos.length();
+    const x = it.pos.x * inv, y = it.pos.y * inv, z = it.pos.z * inv;
+    const d = this.dirs;
+    const reach = (radius / this.R) ** 2;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const cell = this.grid.get(this.cellKey(x, y, z, dx, dy, dz));
+      if (!cell) continue;
+      for (const i of cell) {
+        const r2 = (d[i * 3] - x) ** 2 + (d[i * 3 + 1] - y) ** 2 + (d[i * 3 + 2] - z) ** 2;
+        if (r2 >= reach) continue;
+        const shade = 0.43 * (1 - r2 / reach) ** 2;
+        live[i] = Math.max(live[i], shade);
+        if (dead) dead[i] = Math.max(dead[i], shade * 0.75);
+      }
+    }
   }
 
   // ------------------------------------------------------------- play

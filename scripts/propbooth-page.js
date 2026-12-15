@@ -2,6 +2,7 @@
 // ?kinds=a,b,c picks which kinds; ?cols=N sets the grid width.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { shadeProp } from '../src/propLight.js';
 import { PROP_KINDS } from '../src/props.js';
 import { mulberry32 } from '../src/noise.js';
 
@@ -36,7 +37,7 @@ camera.updateProjectionMatrix();
 camera.updateMatrixWorld();
 
 const rand = mulberry32(7);
-const deadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+const deadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, vertexColors: true });
 const deadCol = new THREE.Color(0x9a90ab).multiplyScalar(1.06);
 const it = { alive: new THREE.Color(0x7fcf6a), pos: new THREE.Vector3() };
 const m = new THREE.Matrix4();
@@ -47,6 +48,7 @@ kinds.forEach((kind, k) => {
   const def = PROP_KINDS[kind];
   if (!def) return;
   const parts = def.parts();
+  shadeProp(parts);
   const box = new THREE.Box3();
   tris[kind] = 0;
   for (const { geo } of parts) {
