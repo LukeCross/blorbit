@@ -59,7 +59,8 @@ src/biomes.js  BIOMES: terrain, colours, props, critters, particles, patches, fi
 src/props.js   PROP_KINDS: procedural low-poly prop models (instanced)
 src/skins.js   SKINS (one per creature) and buildAccessories(): the creature's features
 src/creature.js  Sleeping/waking creature placed in each biome (uses skins)
-src/critters.js  Ambient wandering critters (KINDS)
+src/critters.js  Instanced wandering critters (KINDS)
+src/buffers.js   Upload the live prefix of a critter or particle attribute
 src/atmosphere.js  Per-galaxy look: ATMOSPHERES (space colours, light, signature weather), BIOME_WEATHER overrides, Weather (one cheap particle draw call)
 src/audio.js   Synthesised sound: per-biome ambient cases + rolling timbre
 src/debug.js   On-screen GPU/shader/emoji font debug panel, only with `?debug` in the URL (see section 8)
@@ -182,7 +183,7 @@ Add kinds to `PROP_KINDS` before the closing `};` (above `NO_DEAD`). Shape: `{ s
 5. Gotcha: `mesh.scale.set(...)` returns a Vector3, not the mesh. Create the mesh in a const, set the scale, then `g.add(it)`.
 
 ### 6.5 `src/critters.js` (only if you need a new critter)
-Add to `KINDS` (`flying`, `speed`, `hover`, `turn`, `build()` returning `{ g, wings?, glow? }`). `fish` is a jumper that leaps out of water; use a flying critter for things that swim around.
+Add to `KINDS` (`flying`, `speed`, `hover`, `turn`, `build()` returning `{ g, wings?, glow? }`). `fish` is a jumper that leaps out of water; use a flying critter for things that swim around. Each species is built once and instanced. Bake rigid transforms into the geometries and use the wings helper for flapping parts. Give the kind a `palette` and use `TINT` for parts that vary in colour per animal.
 
 ### 6.6 `src/audio.js`
 Add a `case '<biomeId>':` per biome in the ambient switch (above `default:`), and an entry per biome in the `rollTimbre` object in `setBiome` (`[filter centre, Q, low thump]`). Helpers: `this.tone`, `this.noiseBurst`, `this.birdChirp`, `midi`, `pentaStep`.
@@ -226,7 +227,7 @@ grep -rnE "[0-9]+ biomes|[0-9]+ galaxies|[0-9]+ cards|biome definitions" index.h
 
 1. `npm run build` must pass (it also catches bad imports). The galaxy data checks in `galaxies.js` run at runtime, so a page load is the real test for data errors.
 2. Start the dev server: `npx vite --port 5173 &` (kill it afterwards: `pkill -f "vite --port 5173"`).
-3. **Render each new biome**, before and after restoring: `BIOME=<id> node scripts/biome.mjs` writes `/tmp/blorbit-<id>-dead.png` and `-restored.png` (~15s each; run biomes in parallel with `&` + `wait`). Look at them. A `[pageerror]` line means a runtime error. Auto graphics always resolve to Smooth.
+3. **Render each new biome**, before and after restoring: `BIOME=<id> node scripts/biome.mjs` writes `/tmp/blorbit-<id>-dead.png` and `-restored.png` (~15s each; run biomes in parallel with `&` + `wait`). Look at them. A `[pageerror]` line means a runtime error. Auto uses Smooth materials and adjusts the 3D pixel ratio from 0.7 to 1.25 during play, capped at device resolution. It can reduce weather and distant critters under sustained load. Set `quality: 'smooth'` in test saves for fixed resolution. The 3D background targets 12 fps in the Shop, Collection, Settings and Profile.
 4. Check the **title screen** with all galaxy cards at several widths (see 6.9), and the shop/collection tabs (`#shop .galaxy-tabs`, `#book .galaxy-tabs`).
 5. Other helpers in `scripts/` (many are older, galaxy-specific regression checks): `galaxycheck.mjs`, `shot.mjs`, `mobilecheck.mjs [portrait|landscape]`, `propbooth.mjs` (props restored vs withered), `creaturebooth.mjs` / `skinbooth.mjs` (creature skins up close), `shopcheck.mjs`, `resetcheck.mjs`, `consentcheck.mjs`, `accesscheck.mjs`. Read each file's header comment for usage.
 6. Honest reporting: say what you rendered and what you did not (sound, close-up skins, real devices).

@@ -259,9 +259,10 @@ There are no models, textures or sound assets. Everything you see and hear is ge
 
 ### Performance
 The game is tuned to run on low-end laptops and phones:
-- **Quality tiers:** *Smooth* renders at native resolution with Lambert/Phong materials and no post-processing. *Pretty* adds 1.5× resolution, MSAA, a subtle bloom and a colour-grade pass, with PBR materials.
-- **Auto mode** always uses Smooth. Pretty is only used when you choose it in Settings.
-- Frame rate is capped at 60 fps, geometry detail scales with prop size, hidden instances are packed out of draw calls, and expensive material features (transmission, clearcoat, sheen) are avoided entirely.
+- **Quality tiers:** *Smooth* renders at up to one canvas pixel per CSS pixel with Lambert/Phong materials and no post-processing. *Pretty* adds 1.5× resolution, MSAA, a subtle bloom and a colour-grade pass, with PBR materials.
+- **Auto mode** starts with Smooth materials and adjusts the resolution of the 3D scene as you play. It steps down after sustained slow frames and recovers more gradually. The scale ranges from 0.7× to 1.25×, capped at the device pixel ratio. At the lowest setting it can also thin out weather and hide distant wildlife. Menus and text stay sharp. Choose Smooth or Pretty for a fixed scale.
+- The game targets 60 fps, including on high-refresh displays. The 3D background drops to 12 fps while the Shop, Collection, Profile or Settings panel is open.
+- Props start updating when paint or a restoration wave reaches them. Props behind the horizon are packed out of the visible batch. Critters share instanced meshes by species, and particles only upload the live part of their buffers.
 
 ### Responsive UI
 On small screens the HUD switches to a compact layout:
@@ -293,6 +294,7 @@ src/
   creature.js       Sleeping/waking creatures on each biome
   critters.js       Wandering ambient critters
   particles.js      Ambient particle systems
+  buffers.js        Partial GPU uploads for critters and particles
   analytics.js      Anonymous GoatCounter event counts
   ads.js            Rewarded video ads (Google Ad Manager / GPT) for free Card packs, and re-opening consent choices
   stardust.js       Collectible stardust trails
@@ -303,7 +305,7 @@ src/
   look.js           Sky gradient, atmosphere glow, colour-grade shader
   skyfx.js          Stars, nebula, distant planets, shooting stars
   atmosphere.js     Per-galaxy space colours, lighting and weather
-  quality.js        Quality tiers, device detection, material helpers
+  quality.js        Quality tiers, adaptive resolution, material helpers
   names.js          Planet and player name generators, and time-based seeds
   noise.js          Seeded noise and PRNG
   shadow.js         Soft contact shadows

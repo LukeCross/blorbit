@@ -45,6 +45,26 @@ function radial(n, make) {
   return merge(...out);
 }
 
+// Five fluted ridges share a scalloped rim and a low, closed underside.
+function shellFan() {
+  const vertices = [0, 0.04, -0.04, 0, 0, 0.04];
+  const faces = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = (i - 5) * 0.22;
+    const r = i % 2 ? 0.19 : 0.17;
+    vertices.push(Math.sin(a) * 0.08, i % 2 ? 0.06 : 0.044, Math.cos(a) * 0.09 - 0.04);
+    vertices.push(Math.sin(a) * r * 0.8, 0.024, Math.cos(a) * r - 0.04);
+    const k = 2 + i * 2;
+    if (i) faces.push(0, k - 2, k, k - 2, k - 1, k, k, k - 1, k + 1, 1, k + 1, k - 1);
+  }
+  faces.push(0, 1, 2, 2, 1, 3, 0, 22, 1, 22, 23, 1);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geo.setIndex(faces);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export const PROP_KINDS = {
   grass: {
     scale: [0.7, 1.4],
@@ -100,9 +120,9 @@ export const PROP_KINDS = {
     scale: [0.8, 1.4],
     parts: () => [
       { geo: merge(
-        new THREE.CapsuleGeometry(0.13, 0.7, 4, 12).translate(0, 0.45, 0),
-        new THREE.CapsuleGeometry(0.08, 0.25, 3, 8).translate(0.22, 0.6, 0),
-        new THREE.CapsuleGeometry(0.08, 0.2, 3, 8).translate(-0.2, 0.45, 0),
+        new THREE.CapsuleGeometry(0.13, 0.7, 2, 9).translate(0, 0.45, 0),
+        new THREE.CapsuleGeometry(0.08, 0.25, 2, 7).translate(0.22, 0.6, 0),
+        new THREE.CapsuleGeometry(0.08, 0.2, 2, 7).translate(-0.2, 0.45, 0),
         new THREE.CylinderGeometry(0.06, 0.06, 0.12, 10).rotateZ(Math.PI / 2).translate(0.15, 0.45, 0),
         new THREE.CylinderGeometry(0.06, 0.06, 0.1, 10).rotateZ(Math.PI / 2).translate(-0.13, 0.32, 0),
       ), mat: lambert(0x4fa65a) },
@@ -119,8 +139,8 @@ export const PROP_KINDS = {
   reed: {
     scale: [0.8, 1.3],
     parts: () => [
-      { geo: merge(...[[0, 0], [0.07, 0.04], [-0.05, 0.06]].map(([x, z], i) => new THREE.CylinderGeometry(0.014, 0.014, 0.7 + i * 0.12, 6).translate(x, 0.35 + i * 0.06, z))), mat: lambert(0x5f9a48) },
-      { geo: merge(...[[0, 0], [0.07, 0.04], [-0.05, 0.06]].map(([x, z], i) => new THREE.CapsuleGeometry(0.03, 0.12, 2, 6).translate(x, 0.72 + i * 0.12, z))), mat: lambert(0x7a5236) },
+      { geo: merge(...[[0, 0], [0.07, 0.04], [-0.05, 0.06]].map(([x, z], i) => new THREE.CylinderGeometry(0.014, 0.014, 0.7 + i * 0.12, 4, 1, true).translate(x, 0.35 + i * 0.06, z))), mat: lambert(0x5f9a48) },
+      { geo: merge(...[[0, 0], [0.07, 0.04], [-0.05, 0.06]].map(([x, z], i) => new THREE.CapsuleGeometry(0.03, 0.12, 1, 5).translate(x, 0.72 + i * 0.12, z))), mat: lambert(0x7a5236) },
     ],
   },
   lily: {
@@ -233,8 +253,8 @@ export const PROP_KINDS = {
   mossRock: {
     scale: [0.7, 1.3],
     parts: () => [
-      { geo: new THREE.IcosahedronGeometry(0.3, 2).scale(1, 0.75, 1).translate(0, 0.15, 0), mat: lambert(0x8a8890) },
-      { geo: new THREE.SphereGeometry(0.26, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2.5).translate(0, 0.17, 0), mat: lambert(0x5aa848) },
+      { geo: new THREE.IcosahedronGeometry(0.3, 1).scale(1, 0.75, 1).translate(0, 0.15, 0), mat: lambert(0x8a8890) },
+      { geo: new THREE.SphereGeometry(0.26, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2.5).translate(0, 0.17, 0), mat: lambert(0x5aa848) },
     ],
   },
   log: {
@@ -309,7 +329,7 @@ export const PROP_KINDS = {
   },
   shell: {
     scale: [0.6, 1.1],
-    parts: () => [{ geo: radial(5, (a) => new THREE.SphereGeometry(0.06, 10, 8).scale(0.6, 0.4, 1.6).translate(0, 0.03, 0.06).rotateY(a * 0.35 - 0.7)), mat: lambert(0xffffff), color: pick([0xffd8c8, 0xffe8b8, 0xf8c0d0, 0xffffff]) }],
+    parts: () => [{ geo: shellFan(), mat: lambert(0xffffff), color: pick([0xffd8c8, 0xffe8b8, 0xf8c0d0, 0xffffff]) }],
   },
   seaGrass: {
     scale: [0.7, 1.2],
@@ -337,7 +357,7 @@ export const PROP_KINDS = {
   lavaRock: {
     scale: [0.6, 1.3],
     parts: () => [
-      { geo: new THREE.IcosahedronGeometry(0.25, 2).scale(1, 0.75, 1).translate(0, 0.12, 0), mat: lambert(0x2e2628) },
+      { geo: new THREE.IcosahedronGeometry(0.25, 1).scale(1, 0.75, 1).translate(0, 0.12, 0), mat: lambert(0x2e2628) },
       { geo: merge(new THREE.BoxGeometry(0.03, 0.2, 0.03).translate(0.15, 0.14, 0.12), new THREE.BoxGeometry(0.2, 0.03, 0.03).translate(-0.05, 0.22, 0.17)), mat: unlit(0xff7a2a) },
     ],
   },
@@ -383,8 +403,8 @@ export const PROP_KINDS = {
     scale: [0.9, 1.2],
     parts: () => [
       { geo: new THREE.CylinderGeometry(0.2, 0.15, 0.2, 14).translate(0, 0.1, 0), mat: lambert(0xffffff), color: pick([0xd89a5a, 0x7a4a2a]) },
-      { geo: merge(new THREE.SphereGeometry(0.21, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.2, 0), new THREE.SphereGeometry(0.12, 14, 10).translate(0, 0.33, 0)), mat: lambert(0xffffff), color: pick([0xffb8d8, 0xfff0f8, 0xb8e8ff]) },
-      { geo: new THREE.SphereGeometry(0.06, 10, 8).translate(0, 0.46, 0), mat: lambert(0xe82a3a) },
+      { geo: merge(new THREE.SphereGeometry(0.21, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.2, 0), new THREE.SphereGeometry(0.12, 9, 6).translate(0, 0.33, 0)), mat: lambert(0xffffff), color: pick([0xffb8d8, 0xfff0f8, 0xb8e8ff]) },
+      { geo: new THREE.SphereGeometry(0.06, 7, 5).translate(0, 0.46, 0), mat: lambert(0xe82a3a) },
     ],
   },
   candyCane: {
@@ -397,8 +417,8 @@ export const PROP_KINDS = {
   donut: {
     scale: [0.8, 1.2],
     parts: () => [
-      { geo: new THREE.TorusGeometry(0.16, 0.08, 10, 28).rotateX(Math.PI / 2).translate(0, 0.08, 0), mat: lambert(0xd8a060) },
-      { geo: new THREE.TorusGeometry(0.16, 0.06, 10, 28, Math.PI * 2).rotateX(Math.PI / 2).translate(0, 0.12, 0), mat: lambert(0xffffff), color: pick([0xff8ac8, 0x7a4a2a, 0xfff0f8, 0x8ad8ff]) },
+      { geo: new THREE.TorusGeometry(0.16, 0.08, 6, 16).rotateX(Math.PI / 2).translate(0, 0.08, 0), mat: lambert(0xd8a060) },
+      { geo: new THREE.TorusGeometry(0.16, 0.06, 6, 16, Math.PI * 2).rotateX(Math.PI / 2).translate(0, 0.12, 0), mat: lambert(0xffffff), color: pick([0xff8ac8, 0x7a4a2a, 0xfff0f8, 0x8ad8ff]) },
     ],
   },
   leafPile: {
@@ -415,7 +435,7 @@ export const PROP_KINDS = {
   pumpkin: {
     scale: [0.7, 1.3],
     parts: () => [
-      { geo: radial(6, (a) => new THREE.SphereGeometry(0.13, 14, 10).scale(0.7, 1, 1).translate(0.09, 0.15, 0).rotateY(a)), mat: lambert(0xffffff), color: pick([0xff8a1a, 0xf07a1a, 0xffa030]) },
+      { geo: radial(6, (a) => new THREE.SphereGeometry(0.13, 8, 6).scale(0.7, 1, 1).translate(0.09, 0.15, 0).rotateY(a)), mat: lambert(0xffffff), color: pick([0xff8a1a, 0xf07a1a, 0xffa030]) },
       { geo: new THREE.CylinderGeometry(0.025, 0.035, 0.1, 6).translate(0, 0.3, 0), mat: lambert(0x4a6a2a) },
     ],
   },
@@ -1279,7 +1299,7 @@ export const PROP_KINDS = {
     scale: [0.8, 1.3],
     parts: () => [
       { geo: new THREE.CylinderGeometry(0.07, 0.09, 0.1, 10).translate(0, 0.05, 0), mat: lambert(0xffffff), color: pick([0xe0709a, 0xd88a5a, 0x9a70d8]) },
-      { geo: merge(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i * 0.785; return new THREE.CapsuleGeometry(0.014, 0.16, 2, 5).rotateZ(Math.cos(i) * 0.3).rotateX(Math.sin(i * 1.7) * 0.3).translate(Math.cos(a) * 0.05, 0.17, Math.sin(a) * 0.05); })), mat: lambert(0xffffff), color: pick([0xffa0c8, 0xffc890, 0xc8a0ff]) },
+      { geo: merge(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i * 0.785; return new THREE.CapsuleGeometry(0.014, 0.16, 1, 4).rotateZ(Math.cos(i) * 0.3).rotateX(Math.sin(i * 1.7) * 0.3).translate(Math.cos(a) * 0.05, 0.17, Math.sin(a) * 0.05); })), mat: lambert(0xffffff), color: pick([0xffa0c8, 0xffc890, 0xc8a0ff]) },
     ],
   },
 
@@ -1334,7 +1354,7 @@ export const PROP_KINDS = {
   glowCoral: {
     scale: [0.8, 1.4],
     parts: () => [{
-      geo: merge(...[0, 1, 2, 3, 4].map((i) => { const a = i * 1.26, h = 0.2 + (i % 3) * 0.1; return new THREE.CapsuleGeometry(0.03, h, 3, 6).rotateZ(Math.cos(a) * 0.35).rotateX(Math.sin(a) * 0.35).translate(Math.cos(a) * 0.07, h / 2 + 0.05, Math.sin(a) * 0.07); })),
+      geo: merge(...[0, 1, 2, 3, 4].map((i) => { const a = i * 1.26, h = 0.2 + (i % 3) * 0.1; return new THREE.CapsuleGeometry(0.03, h, 1, 5).rotateZ(Math.cos(a) * 0.35).rotateX(Math.sin(a) * 0.35).translate(Math.cos(a) * 0.07, h / 2 + 0.05, Math.sin(a) * 0.07); })),
       mat: unlit(0xffffff), color: pick([0x7affd8, 0xff8ad8, 0x8ab8ff, 0xc8ff7a]),
     }],
   },
@@ -1626,7 +1646,7 @@ export const PROP_KINDS = {
       const spiral = [];
       for (let i = 0; i < 28; i++) {
         const t = i / 27, a = t * Math.PI * 3.2, r = 0.03 + t * 0.14;
-        spiral.push(new THREE.SphereGeometry(0.025 + t * 0.05, 7, 5).translate(Math.cos(a) * r, 0.1, Math.sin(a) * r));
+        spiral.push(new THREE.SphereGeometry(0.025 + t * 0.05, 5, 4).translate(Math.cos(a) * r, 0.1, Math.sin(a) * r));
       }
       return [{ geo: merge(...spiral).rotateX(1.2).translate(0, 0.07, 0), mat: lambert(0xffffff), color: pick([0xc8b898, 0xb8a888, 0xd4c4a4]) }];
     },
@@ -1676,7 +1696,7 @@ export const PROP_KINDS = {
     scale: [0.8, 1.2],
     parts: () => [
       { geo: merge(new THREE.TorusGeometry(0.2, 0.05, 6, 14).rotateX(Math.PI / 2).translate(0, 0.06, 0), new THREE.CylinderGeometry(0.19, 0.13, 0.08, 14).translate(0, 0.04, 0)), mat: lambert(0xffffff), color: pick([0x8a6a40, 0x9a7a4a, 0x7a5a38]) },
-      { geo: merge(...[[0.0, 0.0], [0.08, 0.06], [-0.07, 0.07], [0.0, -0.09]].map(([x, z]) => new THREE.SphereGeometry(0.06, 10, 8).scale(0.8, 1.1, 0.8).translate(x, 0.12, z))), mat: lambert(0xffffff), color: pick([0xf0e6c8, 0xd8e8d0, 0xe8d0b8]) },
+      { geo: merge(...[[0.0, 0.0], [0.08, 0.06], [-0.07, 0.07], [0.0, -0.09]].map(([x, z]) => new THREE.SphereGeometry(0.06, 7, 5).scale(0.8, 1.1, 0.8).translate(x, 0.12, z))), mat: lambert(0xffffff), color: pick([0xf0e6c8, 0xd8e8d0, 0xe8d0b8]) },
     ],
   },
   caveSlab: {

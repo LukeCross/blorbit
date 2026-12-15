@@ -1,10 +1,19 @@
 import * as THREE from 'three';
+import { upload } from './buffers.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { matte } from './quality.js';
 
 // Little ambient animals that move in once an area is restored.
 
-const lambert = (c, extra) => matte(c, extra);
-const unlit = (c, extra) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.6), ...extra });
+const TINT = Symbol('per-animal colour');
+function material(color, extra, glowing) {
+  const base = color === TINT ? 0xffffff : color;
+  const mat = glowing ? new THREE.MeshBasicMaterial({ color: new THREE.Color(base).multiplyScalar(1.6), ...extra }) : matte(base, extra);
+  mat.userData.tinted = color === TINT;
+  return mat;
+}
+const lambert = (c, extra) => material(c, extra, false);
+const unlit = (c, extra) => material(c, extra, true);
 const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const basis = new THREE.Matrix4();
 const right = new THREE.Vector3();
@@ -27,22 +36,22 @@ function wings(color, w, h, opacity = 1, emissive = false) {
 }
 
 const KINDS = {
-  butterfly: { flying: true, speed: 1.1, hover: [0.6, 1.3], turn: 2.5, build: () => {
+  butterfly: { flying: true, speed: 1.1, hover: [0.6, 1.3], turn: 2.5, palette: [0xffa0d0, 0x8ad0ff, 0xffd84a, 0xff8a4a, 0xc8a0ff, 0xffffff], build: () => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.1, 2, 6).rotateX(Math.PI / 2), lambert(0x2a2030)));
-    const w = wings(rnd([0xffa0d0, 0x8ad0ff, 0xffd84a, 0xff8a4a, 0xc8a0ff, 0xffffff]), 0.1, 0.08);
+    const w = wings(TINT, 0.1, 0.08);
     g.add(...w);
     return { g, wings: w, flap: 14, amp: 0.9 };
   } },
-  moth: { flying: true, speed: 0.9, hover: [0.6, 1.4], turn: 2.5, build: () => {
+  moth: { flying: true, speed: 0.9, hover: [0.6, 1.4], turn: 2.5, palette: [0xe8e0ff, 0xc8f0ff], build: () => {
     const g = new THREE.Group();
-    const w = wings(rnd([0xe8e0ff, 0xc8f0ff]), 0.11, 0.08, 1, true);
+    const w = wings(TINT, 0.11, 0.08, 1, true);
     g.add(...w);
     return { g, wings: w, flap: 10, amp: 0.8 };
   } },
-  dragonfly: { flying: true, speed: 2.4, hover: [0.4, 0.9], turn: 4, build: () => {
+  dragonfly: { flying: true, speed: 2.4, hover: [0.4, 0.9], turn: 4, palette: [0x4ad8ff, 0x6aff9a, 0x9a7aff], build: () => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.24, 2, 6).rotateX(Math.PI / 2), unlit(rnd([0x4ad8ff, 0x6aff9a, 0x9a7aff]))));
+    g.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.24, 2, 6).rotateX(Math.PI / 2), unlit(TINT)));
     const w = wings(0xe0f8ff, 0.12, 0.03, 0.6);
     g.add(...w);
     return { g, wings: w, flap: 40, amp: 0.4 };
@@ -56,23 +65,22 @@ const KINDS = {
     g.add(...w);
     return { g, wings: w, flap: 40, amp: 0.5 };
   } },
-  firefly: { flying: true, speed: 0.5, hover: [0.4, 1.6], turn: 1.5, build: () => {
+  firefly: { flying: true, speed: 0.5, hover: [0.4, 1.6], turn: 1.5, palette: [0xd8ff6a, 0xfff07a, 0x9affd0], build: () => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), unlit(rnd([0xd8ff6a, 0xfff07a, 0x9affd0]))));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), unlit(TINT)));
     return { g, glow: true };
   } },
-  ember: { flying: true, speed: 0.6, hover: [0.3, 1.8], turn: 2, build: () => {
+  ember: { flying: true, speed: 0.6, hover: [0.3, 1.8], turn: 2, palette: [0xff7a2a, 0xffb03a, 0xff4a2a], build: () => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), unlit(rnd([0xff7a2a, 0xffb03a, 0xff4a2a]))));
+    g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), unlit(TINT)));
     return { g, glow: true };
   } },
-  bird: { flying: false, speed: 1.2, hover: [0, 0], turn: 3, hop: true, build: () => {
+  bird: { flying: false, speed: 1.2, hover: [0, 0], turn: 3, hop: true, palette: [0x5a8aff, 0xff6a5a, 0xffd04a, 0x8a6a4a, 0xffffff], build: () => {
     const g = new THREE.Group();
-    const col = rnd([0x5a8aff, 0xff6a5a, 0xffd04a, 0x8a6a4a, 0xffffff]);
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8).scale(1, 0.9, 1.2).translate(0, 0.1, 0), lambert(col)));
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8).translate(0, 0.2, 0.08), lambert(col)));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8).scale(1, 0.9, 1.2).translate(0, 0.1, 0), lambert(TINT)));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8).translate(0, 0.2, 0.08), lambert(TINT)));
     g.add(new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.07, 8).rotateX(Math.PI / 2).translate(0, 0.2, 0.17), lambert(0xffa02a)));
-    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 8).rotateX(-Math.PI / 2 - 0.4).translate(0, 0.13, -0.14), lambert(col)));
+    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 8).rotateX(-Math.PI / 2 - 0.4).translate(0, 0.13, -0.14), lambert(TINT)));
     return { g };
   } },
   crab: { flying: false, speed: 0.8, hover: [0, 0], turn: 2, sideways: true, build: () => {
@@ -86,17 +94,15 @@ const KINDS = {
     return { g };
   } },
   // Seaglow: schooling minnows and drifting jellyfish (they swim a little above the seabed)
-  minnow: { flying: true, speed: 1.4, hover: [0.25, 0.9], turn: 4, build: () => {
+  minnow: { flying: true, speed: 1.4, hover: [0.25, 0.9], turn: 4, palette: [0xffb04a, 0x6ad8ff, 0xff7ab0, 0xffe86a, 0x9affc8], build: () => {
     const g = new THREE.Group();
-    const col = rnd([0xffb04a, 0x6ad8ff, 0xff7ab0, 0xffe86a, 0x9affc8]);
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8).scale(0.55, 0.8, 1.5), unlit(col, { transparent: true, opacity: 0.9 })));
-    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.08, 8).rotateX(-Math.PI / 2).translate(0, 0, -0.13), unlit(col)));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8).scale(0.55, 0.8, 1.5), unlit(TINT, { transparent: true, opacity: 0.9 })));
+    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.08, 8).rotateX(-Math.PI / 2).translate(0, 0, -0.13), unlit(TINT)));
     return { g };
   } },
-  jelly: { flying: true, speed: 0.25, hover: [0.5, 1.5], turn: 1.2, build: () => {
+  jelly: { flying: true, speed: 0.25, hover: [0.5, 1.5], turn: 1.2, palette: [0xff9ae0, 0x9ab8ff, 0x9affe0, 0xd89aff], build: () => {
     const g = new THREE.Group();
-    const col = rnd([0xff9ae0, 0x9ab8ff, 0x9affe0, 0xd89aff]);
-    const mat = unlit(col, { transparent: true, opacity: 0.75 });
+    const mat = unlit(TINT, { transparent: true, opacity: 0.75 });
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.06, 0), mat));
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
@@ -105,11 +111,11 @@ const KINDS = {
     return { g, glow: true };
   } },
   // Gloomhollow: flapping bats and little see-through ghosts that bob along
-  bat: { flying: true, speed: 1.5, hover: [0.6, 1.6], turn: 4, build: () => {
+  bat: { flying: true, speed: 1.5, hover: [0.6, 1.6], turn: 4, palette: [0x3a2e4a, 0x4a2e52, 0x2e2a40], build: () => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8).scale(0.9, 0.9, 1.2), lambert(0x2a2236)));
     for (const s of [-1, 1]) g.add(new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 6).translate(s * 0.03, 0.06, 0.03), lambert(0x2a2236)));
-    const w = wings(rnd([0x3a2e4a, 0x4a2e52, 0x2e2a40]), 0.11, 0.05);
+    const w = wings(TINT, 0.11, 0.05);
     g.add(...w);
     return { g, wings: w, flap: 18, amp: 0.8 };
   } },
@@ -122,36 +128,69 @@ const KINDS = {
     return { g, glow: true };
   } },
   // Stompridge: gliding pterosaurs and tiny waddling hatchlings
-  pterosaur: { flying: true, speed: 1.2, hover: [1.0, 2.0], turn: 1.8, build: () => {
+  pterosaur: { flying: true, speed: 1.2, hover: [1.0, 2.0], turn: 1.8, palette: [0xe8a05a, 0xd88a6a, 0xc8a078], build: () => {
     const g = new THREE.Group();
-    const skin = rnd([0xe8a05a, 0xd88a6a, 0xc8a078]);
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8).scale(0.8, 0.8, 1.5), lambert(skin)));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8).scale(0.8, 0.8, 1.5), lambert(TINT)));
     g.add(new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.2, 6).rotateX(Math.PI / 2).translate(0, 0.01, 0.18), lambert(0xf0c890)));
     g.add(new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.14, 4).rotateX(-Math.PI / 2 - 0.5).translate(0, 0.07, -0.1), lambert(0xd85a3a)));
-    const w = wings(skin, 0.2, 0.07);
+    const w = wings(TINT, 0.2, 0.07);
     g.add(...w);
     return { g, wings: w, flap: 6, amp: 0.7 };
   } },
-  hatchling: { flying: false, speed: 0.6, hover: [0, 0], turn: 3, build: () => {
+  hatchling: { flying: false, speed: 0.6, hover: [0, 0], turn: 3, palette: [0x7ac86a, 0x6ac8b8, 0xe8b85a], build: () => {
     const g = new THREE.Group();
-    const col = rnd([0x7ac86a, 0x6ac8b8, 0xe8b85a]);
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8).scale(1, 0.85, 1.25).translate(0, 0.1, 0), lambert(col)));
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8).translate(0, 0.17, 0.12), lambert(col)));
-    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 6).rotateX(-Math.PI / 2 - 0.3).translate(0, 0.09, -0.16), lambert(col)));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8).scale(1, 0.85, 1.25).translate(0, 0.1, 0), lambert(TINT)));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8).translate(0, 0.17, 0.12), lambert(TINT)));
+    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 6).rotateX(-Math.PI / 2 - 0.3).translate(0, 0.09, -0.16), lambert(TINT)));
     for (const x of [-1, 1]) {
       g.add(new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6).translate(x * 0.03, 0.19, 0.17), lambert(0x111111)));
       g.add(new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6).scale(1, 0.6, 1.3).translate(x * 0.05, 0.02, 0.03), lambert(0xf0e6c8)));
     }
     return { g };
   } },
-  fish: { jumper: true, build: () => {
+  fish: { jumper: true, palette: [0xff8a3a, 0xffd04a, 0x8ad0ff, 0xff6a9a], build: () => {
     const g = new THREE.Group();
-    const col = rnd([0xff8a3a, 0xffd04a, 0x8ad0ff, 0xff6a9a]);
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8).scale(0.6, 0.8, 1.5), lambert(col)));
-    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.1, 10).rotateX(Math.PI / 2).translate(0, 0, -0.16), lambert(col)));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8).scale(0.6, 0.8, 1.5), lambert(TINT)));
+    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.1, 10).rotateX(Math.PI / 2).translate(0, 0, -0.16), lambert(TINT)));
     return { g };
   } },
 };
+
+const pitch = new THREE.Matrix4();
+const transform = new THREE.Matrix4();
+const scratch = new THREE.Vector3();
+const LIMIT = 141;
+
+// Build a species once. Parts marked TINT take each animal's own tint, and
+// wings keep their pivots so both sides can share one moving batch.
+function buildSpecies(def, group) {
+  const model = def.build();
+  const batches = new Map();
+  model.g.traverse((o) => {
+    if (!o.isMesh) return;
+    const mat = o.material;
+    const wing = o.parent.userData.side;
+    const tinted = mat.userData.tinted;
+    const key = [mat.type, mat.color.getHex(), mat.opacity, !!wing, tinted].join('/');
+    if (!batches.has(key)) batches.set(key, { mat, tinted, parts: [], pivots: [] });
+    const batch = batches.get(key);
+    if (wing) {
+      o.updateMatrix();
+      batch.pivots.push(o.parent);
+    } else batch.parts.push(o.geometry);
+  });
+  const parts = [];
+  for (const { mat, tinted, parts: geos, pivots } of batches.values()) {
+    const geo = pivots.length ? pivots[0].children[0].geometry : geos.length === 1 ? geos[0] : mergeGeometries(geos);
+    const mesh = new THREE.InstancedMesh(geo, mat, LIMIT * (pivots.length || 1));
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    group.add(mesh);
+    parts.push({ mesh, tinted, pivots });
+  }
+  return { parts, flap: model.flap, amp: model.amp, glow: model.glow };
+}
 
 export class Critters {
   constructor(scene, planet, onSplash) {
@@ -159,26 +198,30 @@ export class Critters {
     this.planet = planet;
     this.onSplash = onSplash;
     this.list = [];
+    this.species = new Map();
     this.group = new THREE.Group();
     scene.add(this.group);
   }
 
   spawn(kind, anchor, radius) {
-    if (this.list.length > 140 || !KINDS[kind]) return;
+    if (this.list.length >= LIMIT || !KINDS[kind]) return;
     const def = KINDS[kind];
-    const built = def.build();
-    built.g.matrixAutoUpdate = false;
-    this.group.add(built.g);
+    if (!this.species.has(kind)) this.species.set(kind, buildSpecies(def, this.group));
+    const built = this.species.get(kind);
+    const color = def.palette ? new THREE.Color(rnd(def.palette)) : null;
     const dir = anchor.clone().applyAxisAngle(new THREE.Vector3().randomDirection().cross(anchor).normalize(), Math.random() * radius * 0.6).normalize();
     const heading = new THREE.Vector3().randomDirection().projectOnPlane(dir).normalize();
     this.list.push({
-      kind, def, ...built, dir, heading, anchor: anchor.clone(), radius: Math.max(radius, 0.12),
+      kind, def, ...built, color, dir, heading, anchor: anchor.clone(), radius: Math.max(radius, 0.12),
       t: Math.random() * 10, born: 0, hover: def.hover ? def.hover[0] + Math.random() * (def.hover[1] - def.hover[0]) : 0,
       jumpAt: 1 + Math.random() * 3, jumpT: -1,
     });
   }
 
-  update(dt) {
+  update(dt, reduced = false) {
+    for (const { parts } of this.species.values()) {
+      for (const { mesh } of parts) mesh.count = 0;
+    }
     const R = this.planet.R;
     for (const c of this.list) {
       c.t += dt;
@@ -203,7 +246,7 @@ export class Critters {
           const k = c.jumpT;
           lift = Math.sin(k * Math.PI) * 0.9 - 0.1;
           this.advance(c, 1.0 * dt / R);
-          c.g.userData.pitch = (0.5 - k) * 2.2;
+          c.pitch = (0.5 - k) * 2.2;
           if (k >= 1) {
             c.jumpT = -1;
             c.jumpAt = 1.5 + Math.random() * 4;
@@ -236,16 +279,42 @@ export class Critters {
         if (c.def.flying) lift += Math.sin(c.t * 2.2 + c.hover * 5) * 0.12;
       }
 
-      if (c.wings) for (const w of c.wings) w.rotation.z = w.userData.side * Math.sin(c.t * c.flap) * c.amp;
+      if (!scale) continue;
+      // Keep simulating hidden animals so they can wander back into view.
+      if (reduced && c.dir.dot(this.planet.view) < 0.2) continue;
       if (c.glow) scale *= 0.8 + Math.sin(c.t * 4 + c.hover * 9) * 0.25;
 
       const h = this.planet.heightAt(c.dir) + lift;
+      const pos = scratch.copy(c.dir).multiplyScalar(h);
+      if (this.planet.hidden(pos, 0.5)) continue;
       right.crossVectors(c.dir, fwd).normalize();
       basis.makeBasis(right, c.dir, fwd);
-      if (c.g.userData.pitch) basis.multiply(new THREE.Matrix4().makeRotationX(c.g.userData.pitch));
-      basis.scale(new THREE.Vector3(scale, scale, scale)).setPosition(c.dir.clone().multiplyScalar(h));
-      c.g.matrix.copy(basis);
-      c.g.matrixWorldNeedsUpdate = true;
+      if (c.pitch) basis.multiply(pitch.makeRotationX(c.pitch));
+      basis.setPosition(pos);
+      basis.scale(scratch.setScalar(scale));
+      for (const { mesh, tinted, pivots } of c.parts) {
+        if (pivots.length) {
+          for (const pivot of pivots) {
+            pivot.rotation.z = pivot.userData.side * Math.sin(c.t * c.flap) * c.amp;
+            pivot.updateMatrix();
+            const wing = pivot.children[0];
+            transform.multiplyMatrices(basis, pivot.matrix).multiply(wing.matrix);
+            if (tinted) mesh.setColorAt(mesh.count, c.color);
+            mesh.setMatrixAt(mesh.count++, transform);
+          }
+        } else {
+          if (tinted) mesh.setColorAt(mesh.count, c.color);
+          mesh.setMatrixAt(mesh.count++, basis);
+        }
+      }
+    }
+    for (const { parts } of this.species.values()) {
+      for (const { mesh } of parts) {
+        mesh.visible = mesh.count > 0;
+        if (!mesh.visible) continue;
+        upload(mesh.instanceMatrix, mesh.count);
+        if (mesh.instanceColor) upload(mesh.instanceColor, mesh.count);
+      }
     }
   }
 
@@ -258,6 +327,7 @@ export class Critters {
   dispose() {
     this.scene.remove(this.group);
     this.group.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
       o.geometry?.dispose();
       o.material?.dispose();
     });

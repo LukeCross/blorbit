@@ -181,7 +181,7 @@ class Weather {
       }
     }
     for (const a of Object.values(g.attributes)) a.needsUpdate = true;
-    g.setDrawRange(0, n * verts);
+    this.count = n;
     this.uniforms.uSway.value = def.sway;
     this.uniforms.uLen.value = def.len || 0;
   }
@@ -197,6 +197,9 @@ class Weather {
     }
     const def = WEATHER[this.kind];
     if (!def) return;
+    const obj = def.len ? this.lines : this.points;
+    const count = this.reducedDetail ? Math.ceil(this.count / 2) : this.count;
+    obj.geometry.setDrawRange(0, count * (def.len ? 2 : 1));
     const down = u.uDown.value.copy(center).normalize().negate();
     // world-space drift (fall + wind), wrapped to the cube so the numbers stay small
     const f = u.uFall.value;

@@ -8,7 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Sky, makeAtmosphere, GradeShader } from './look.js';
 import { Backdrop } from './skyfx.js';
 import { Atmosphere } from './atmosphere.js';
-import { quality, TIERS, detectTier } from './quality.js';
+import { quality, TIERS, detectTier, AutoResolution } from './quality.js';
 import { Planet, NUM_REGIONS } from './planet.js';
 import { Blob } from './blob.js';
 import { Creature } from './creature.js';
@@ -83,6 +83,7 @@ const unlockedGalaxies = () => GALAXY_IDS.filter((g) => isGalaxyUnlocked(save, g
 
 // ---------------------------------------------------------------- renderer & scene
 
+const auto = save.quality === 'auto' ? new AutoResolution() : null;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, TIERS[quality.tier].pixelRatio));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -302,8 +303,9 @@ function setStyle(el, prop, value) {
   el.style[prop] = value;
 }
 
+const camDir = new THREE.Vector3();
 function updateUI(dt) {
-  const camDir = camera.position.clone().normalize();
+  camDir.copy(camera.position).normalize();
   regions.forEach((r, i) => {
     const c = planet.regionProgress(i);
     r.chipRing ??= r.chip.querySelector('.ring-fg');
@@ -604,7 +606,7 @@ function resumePlanet(data, galaxy) {
   data.patches.forEach((done, k) => {
     if (!done) return;
     const patch = planet.patches[k];
-    patch.done = 0;
+    planet.completePatch(k, true);
     for (const v of patch.verts) {
       restore(v, 2);
       planet.water[v] = planet.waterTarget[v];
@@ -613,7 +615,7 @@ function resumePlanet(data, galaxy) {
   });
   data.regions.forEach((done, r) => {
     if (!done) return;
-    planet.regionDone[r] = 0;
+    planet.completeRegion(r, true);
     for (const v of planet.regionVerts[r]) restore(v, 1);
     regions[r].done = true;
     regions[r].chip.classList.add('done');
@@ -990,7 +992,6 @@ function openSettings() {
   $('reset-confirm').classList.add('hidden');
   $('quality-picker').querySelectorAll('button').forEach((b) => {
     b.classList.toggle('active', b.dataset.q === save.quality);
-    if (b.dataset.q === 'auto') b.textContent = `Auto (${quality.tier === 'smooth' ? 'Smooth' : 'Pretty'})`;
   });
   $('touch-picker').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.c === save.touchControls));
   syncConsentButton();
@@ -1512,6 +1513,7 @@ let lastDust = -10;
 let dustSaveTimer = 0;
 let moteAccum = 0;
 
+const sleeping = [];
 function updatePlay(dt) {
   const { steer, throttle } = state === 'play' ? readInput() : { steer: 0, throttle: 0 };
   if (steer !== 0 && prevSteer === 0) {
@@ -1520,7 +1522,8 @@ function updatePlay(dt) {
   }
   prevSteer = steer;
 
-  const sleeping = creatures.filter((c) => c.state === 'sleeping').map((c) => c.dir);
+  sleeping.length = 0;
+  for (const c of creatures) if (c.state === 'sleeping') sleeping.push(c.dir);
   blob.update(dt, steer, throttle, gameTime, planet, sleeping);
   if (state === 'title') return;
 
@@ -1619,13 +1622,17 @@ const CAM = { up: 11, back: 4, ahead: 1.8, drop: 0.5 };
 let orbit = 0;
 let snapCamera = true; // jump straight to the first framing instead of gliding through the planet
 
+const right = new THREE.Vector3();
+const side = new THREE.Vector3();
+const camRight = new THREE.Vector3();
+const sunDir = new THREE.Vector3();
 function updateCamera(dt) {
-  const right = new THREE.Vector3().crossVectors(blob.p, blob.f);
+  right.crossVectors(blob.p, blob.f);
   // portrait screens are narrow, so back the camera off until the planet fits side to side
   const zoom = THREE.MathUtils.clamp(1.05 / camera.aspect, 1, 1.8);
   if (state === 'title') {
     orbit += dt * 0.12;
-    const side = blob.f.clone().multiplyScalar(Math.cos(orbit)).addScaledVector(right, Math.sin(orbit));
+    side.copy(blob.f).multiplyScalar(Math.cos(orbit)).addScaledVector(right, Math.sin(orbit));
     desiredPos.copy(blob.p).multiplyScalar(0.8).addScaledVector(side, 0.6).normalize().multiplyScalar(24 * zoom);
     desiredTarget.set(0, 0, 0);
   } else if (state === 'finale') {
@@ -1658,8 +1665,8 @@ function updateCamera(dt) {
   camera.updateProjectionMatrix();
 
   // keep the sun over our shoulder so the visible side is always lit
-  const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-  const sunDir = cam.pos.clone().normalize().multiplyScalar(0.7).addScaledVector(cam.up, 0.6).addScaledVector(camRight, 0.45).normalize();
+  camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+  sunDir.copy(cam.pos).normalize().multiplyScalar(0.7).addScaledVector(cam.up, 0.6).addScaledVector(camRight, 0.45).normalize();
   planet.uniforms.uSunDir.value.copy(sunDir);
   sun.position.copy(sunDir).multiplyScalar(50);
   sky.update(dt);
@@ -1677,40 +1684,59 @@ function updateCamera(dt) {
   else loadGalaxyPlanet(save.galaxy);
 }
 let last = performance.now();
+let nextFrame = last;
+let wasPaused = false;
 
-function frame() {
+function frame(nowMs) {
   requestAnimationFrame(frame);
-  const nowMs = performance.now();
-  // cap at ~60fps: on 120Hz screens drawing every refresh just doubles the work
-  if (nowMs - last < 1000 / 62) return;
-  const realDt = Math.min((nowMs - last) / 1000, 1 / 20);
+  const paused = shop.isOpen() || !$('book').classList.contains('hidden') || !$('settings').classList.contains('hidden') || !$('profile').classList.contains('hidden');
+  const changed = wasPaused !== paused;
+  if (!changed && nowMs + 0.5 < nextFrame) return;
+  // Carry the fractional refresh over on 90/144 Hz screens. Drop missed
+  // deadlines after a stall and resume immediately when a panel closes.
+  const interval = 1000 / (paused ? 12 : 60);
+  if (changed || nowMs - nextFrame >= interval) nextFrame = nowMs;
+  nextFrame += interval;
+  const elapsed = nowMs - last;
+  const realDt = Math.min(elapsed / 1000, changed ? 1 / 60 : 1 / 20);
   last = nowMs;
+  wasPaused = paused;
+  if (auto) {
+    if (paused || changed || state !== 'play' || document.hidden || elapsed > 1000) auto.reset();
+    else if (auto.sample(elapsed, window.devicePixelRatio)) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, auto.scale));
+      const scale = renderer.getPixelRatio() / Math.min(1, window.devicePixelRatio);
+      particles.points.material.uniforms.uScale.value = scale;
+      backdrop.starUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2) * scale;
+    }
+  }
   if (hitstop > 0) {
     hitstop -= realDt;
     timeScale = 0.06;
   } else {
     timeScale += (1 - timeScale) * Math.min(1, realDt * 9);
   }
-  const paused = shop.isOpen() || !$('book').classList.contains('hidden') || !$('settings').classList.contains('hidden') || !$('profile').classList.contains('hidden');
   const dt = paused ? 0 : realDt * timeScale;
   gameTime += dt;
 
-  updatePlay(dt);
+  if (!paused) updatePlay(dt);
   updateGoalHint();
   planet.uniforms.uGuide.value = Math.max(0, 1 - save.spotsDone / GUIDE_SPOTS);
-  planet.update(dt, state === 'title' ? null : onPop);
+  if (!paused) planet.update(dt, state === 'title' ? null : onPop);
   creatures.forEach((c) => c.update(dt, gameTime, blob.position));
-  critters.update(dt);
-  particles.update(dt);
+  if (!paused) particles.update(dt);
   updateCamera(realDt);
+  planet.cullProps(camera.position);
+  if (!paused) critters.update(dt, auto?.reduced);
   backdrop.update(realDt, camera);
+  atmosphere.weather.reducedDetail = auto?.reduced;
   atmosphere.pixelRatio = renderer.getPixelRatio();
   atmosphere.update(dt, blob.position);
   updateUI(realDt);
   if (TIERS[quality.tier].post) composer.render();
   else renderer.render(scene, camera);
 }
-frame();
+requestAnimationFrame(frame);
 
 // everything's loaded: show the galaxy picker, then swap the loading screen for it
 checkSkins();

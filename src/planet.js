@@ -229,6 +229,14 @@ const elastic = (t) => {
   return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1;
 };
 
+function swapInstance({ array, itemSize }, i, j) {
+  for (let a = i * itemSize, b = j * itemSize, end = a + itemSize; a < end; a++, b++) {
+    const tmp = array[a];
+    array[a] = array[b];
+    array[b] = tmp;
+  }
+}
+
 // Instanced meshes sharing transforms that pop in with an elastic scale when triggered.
 // Only visible instances are drawn: shown props are appended to the front of the buffer
 // (mesh.count grows) and withered stand-ins are packed and removed as they shrink away,
@@ -238,6 +246,7 @@ class PropLayer {
     this.kind = kind;
     this.items = items;
     this.trigger = trigger;
+    this.pending = [];
     this.duration = 0.5;
     const parts = PROP_KINDS[kind].parts();
     const n = items.length;
@@ -249,7 +258,15 @@ class PropLayer {
       return m;
     });
     this.aliveSlot = new Int32Array(n).fill(-1);
-    this.aliveCount = 0;
+    this.aliveAt = [];
+    this.changed = true;
+    // Bound every part about its foot, including the overshoot of the elastic pop.
+    let maxSq = 0;
+    for (const { geo } of parts) {
+      const a = geo.attributes.position;
+      for (let i = 0; i < a.count; i++) maxSq = Math.max(maxSq, a.getX(i) ** 2 + a.getY(i) ** 2 + a.getZ(i) ** 2);
+    }
+    this.extent = Math.sqrt(maxSq);
 
     // grey, slightly slumped versions stand in until the area is restored
     this.deadMeshes = [];
@@ -257,7 +274,7 @@ class PropLayer {
     this.deadAt = [];
     this.m = new THREE.Matrix4();
     this.s = new THREE.Vector3();
-    this.remaining = n;
+
     items.forEach((it) => {
       it.state = 0;
       it.t = 0;
@@ -286,14 +303,14 @@ class PropLayer {
   }
 
   show(i) {
-    const slot = this.aliveCount++;
+    const slot = this.aliveAt.push(i) - 1;
     this.aliveSlot[i] = slot;
     this.meshes.forEach((m, k) => {
       if (this.colors[k]) {
         m.setColorAt(slot, this.colors[k][i]);
         m.instanceColor.needsUpdate = true;
       }
-      m.count = this.aliveCount;
+      m.count = this.aliveAt.length;
     });
   }
 
@@ -301,7 +318,7 @@ class PropLayer {
   removeDead(i) {
     const slot = this.deadSlot[i];
     if (slot < 0) return;
-    const last = this.deadMeshes[0].count - 1;
+    const last = this.deadAt.length - 1;
     const j = this.deadAt[last];
     this.deadMeshes.forEach((m) => {
       if (slot !== last) {
@@ -316,16 +333,51 @@ class PropLayer {
     this.deadAt[slot] = j;
     this.deadSlot[j] = slot;
     this.deadSlot[i] = -1;
+    this.deadAt.pop();
+  }
+
+  hidden(planet, i) {
+    const it = this.items[i];
+    return planet.hidden(it.pos, this.extent * it.scale * (it.state === 1 ? 1.38 : 1));
+  }
+
+  // Partition the existing slots in place. Only crossings need a buffer upload.
+  cull(meshes, at, slots, planet) {
+    let end = at.length;
+    let moved = false;
+    for (let i = 0; i < end;) {
+      if (!this.hidden(planet, at[i])) { i++; continue; }
+      do { end--; } while (end > i && this.hidden(planet, at[end]));
+      if (i === end) break;
+      const j = at[i];
+      at[i] = at[end];
+      at[end] = j;
+      slots[j] = end;
+      slots[at[i]] = i;
+      for (const m of meshes) {
+        swapInstance(m.instanceMatrix, i, end);
+        if (m.instanceColor) swapInstance(m.instanceColor, i, end);
+      }
+      moved = true;
+      i++;
+    }
+    for (const m of meshes) {
+      m.count = end;
+      m.visible = end > 0;
+      if (moved) {
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      }
+    }
   }
 
   update(dt, onPop) {
-    if (this.remaining === 0) return;
     let dirty = false;
-    for (let i = 0; i < this.items.length; i++) {
+    let keep = 0;
+    for (const i of this.pending) {
       const it = this.items[i];
-      if (it.state === 2) continue;
       if (it.state === 0) {
-        if (!this.trigger(it)) continue;
+        if (!this.trigger(it)) { this.pending[keep++] = i; continue; }
         it.state = 1;
         this.show(i);
         onPop?.(it, this.kind);
@@ -344,13 +396,16 @@ class PropLayer {
           this.deadMeshes.forEach((m) => m.setMatrixAt(this.deadSlot[i], this.m));
         }
       }
-      if (it.t >= 1) {
-        it.state = 2;
-        this.remaining--;
-      }
+      if (it.t >= 1) it.state = 2;
+      else this.pending[keep++] = i;
       dirty = true;
     }
-    if (dirty) [...this.meshes, ...this.deadMeshes].forEach((m) => (m.instanceMatrix.needsUpdate = true));
+    this.pending.length = keep;
+    if (dirty) {
+      this.changed = true;
+      for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
+      for (const m of this.deadMeshes) m.instanceMatrix.needsUpdate = true;
+    }
   }
 }
 
@@ -360,6 +415,9 @@ export class Planet {
     this.seed = seed;
     this.galaxy = galaxy;
     this.R = 8;
+    this.innerRadius = this.R;
+    this.view = new THREE.Vector3();
+    this.lastCamera = new THREE.Vector3(Infinity, 0, 0);
     this.time = 0;
     this.group = new THREE.Group();
     scene.add(this.group);
@@ -716,6 +774,7 @@ export class Planet {
     for (let i = 0; i < n; i++) {
       this.dirOf(i, v);
       const h = this.heightAt(v);
+      this.innerRadius = Math.min(this.innerRadius, h - 0.05); // allow for triangle chords
       pos.setXYZ(i, v.x * h, v.y * h, v.z * h);
       const w = this.softWeights(v);
       let dr = 0, dg = 0, db = 0, ar = 0, ag = 0, ab = 0, s0 = 0, s1 = 0, s2 = 0, pv = 0, cl = 0, sv = 0;
@@ -897,7 +956,22 @@ export class Planet {
       },
     };
     this.layers = Object.values(groups).map((g) => new PropLayer(g.kind, g.items, triggers[g.trigger], this.rand, g.trigger !== 'life' && !NO_DEAD.has(g.kind)));
-    for (const l of this.layers) [...l.meshes, ...l.deadMeshes].forEach((m) => this.group.add(m));
+    // Wake only props reached by paint or a completion wave.
+    this.lifeProps = new Map();
+    this.regionProps = this.defs.map(() => []);
+    this.patchProps = this.patches.map(() => []);
+    for (const layer of this.layers) {
+      for (const m of [...layer.meshes, ...layer.deadMeshes]) this.group.add(m);
+      layer.items.forEach((it, i) => {
+        const entry = { layer, i };
+        if (layer.trigger === triggers.patch) this.patchProps[it.patch].push(entry);
+        else if (layer.trigger === triggers.biome) this.regionProps[it.region].push(entry);
+        else {
+          if (!this.lifeProps.has(it.v)) this.lifeProps.set(it.v, []);
+          this.lifeProps.get(it.v).push(entry);
+        }
+      });
+    }
 
     // bare rocks so the dead world has some shape
     const rocks = this.sample(Array.from({ length: this.count }, (_, i) => i).filter((i) => this.patchId[i] < 0), 30);
@@ -921,9 +995,42 @@ export class Planet {
     }
   }
 
+  // A sphere is occluded only if entirely beyond the tangent plane and inside
+  // the cone cast by the solid core of the planet, even above valleys.
+  hidden(pos, radius) {
+    const z = pos.dot(this.view);
+    if (z + radius >= this.tangent) return false;
+    const limit = this.innerRadius - radius - z * this.sin;
+    return limit > 0 && (pos.lengthSq() - z * z) * this.cosSq < limit * limit;
+  }
+
+  cullProps(camera) {
+    const moved = !this.lastCamera.equals(camera);
+    if (moved) {
+      this.lastCamera.copy(camera);
+      this.view.copy(camera).normalize();
+      this.sin = this.innerRadius / camera.length();
+      this.cosSq = 1 - this.sin * this.sin;
+      this.tangent = this.innerRadius * this.sin;
+    }
+    for (const l of this.layers) {
+      if (!moved && !l.changed) continue;
+      l.cull(l.meshes, l.aliveAt, l.aliveSlot, this);
+      if (l.deadMeshes.length) l.cull(l.deadMeshes, l.deadAt, l.deadSlot, this);
+      l.changed = false;
+    }
+  }
+
+  queueProps(entries) {
+    for (const { layer, i } of entries) layer.pending.push(i);
+    entries.length = 0;
+  }
+
   markPainted(i) {
     if (this.painted[i]) return false;
     this.painted[i] = 1;
+    const props = this.lifeProps.get(i);
+    if (props) this.queueProps(props);
     this.paintTime[i] = this.time;
     this.regionPainted[this.region[i]]++;
     const p = this.patchId[i];
@@ -991,14 +1098,16 @@ export class Planet {
     return p / this.count;
   }
 
-  completeRegion(r) {
+  completeRegion(r, resume = false) {
     this.regionDone[r] = this.time;
-    for (const i of this.regionVerts[r]) this.wake(i);
+    this.queueProps(this.regionProps[r]);
+    if (!resume) for (const i of this.regionVerts[r]) this.wake(i);
   }
 
-  completePatch(p) {
+  completePatch(p, resume = false) {
     this.patches[p].done = this.time;
-    for (const i of this.patches[p].verts) this.wake(i);
+    this.queueProps(this.patchProps[p]);
+    if (!resume) for (const i of this.patches[p].verts) this.wake(i);
   }
 
   setSlimeColor(hex) {
@@ -1026,7 +1135,7 @@ export class Planet {
 
     const dyn = this.dyn;
     const list = this.activeList;
-    const still = [];
+    let kept = 0;
     let lo = Infinity, hi = -1, wlo = Infinity, whi = -1;
     for (let n = 0; n < list.length; n++) {
       const i = list[n];
@@ -1066,13 +1175,13 @@ export class Planet {
       if (dyn[k + 2] > 0) dyn[k + 2] = Math.max(0, dyn[k + 2] - dt * 1.8);
       const g = !this.painted[i] && (regionGlow[r] || (p >= 0 && patchGlow[p])) ? 1 : 0;
       dyn[k + 3] += (g - dyn[k + 3]) * Math.min(1, dt * 4);
-      if (g) pending = true; // glowing patches keep pulsing
+      // The shader pulses settled glow without further vertex uploads.
       if (i < lo) lo = i;
       if (i > hi) hi = i;
-      if (pending || dyn[k] > 0 || dyn[k + 2] > 0 || Math.abs(g - dyn[k + 3]) > 0.01) still.push(i);
+      if (pending || dyn[k] > 0 || dyn[k + 2] > 0 || Math.abs(g - dyn[k + 3]) > 0.01) list[kept++] = i;
       else this.active[i] = 0;
     }
-    this.activeList = still;
+    list.length = kept;
     // upload only the slice of the buffer that changed
     if (hi >= 0) {
       this.dynAttr.clearUpdateRanges();
@@ -1084,12 +1193,13 @@ export class Planet {
       this.waterAttr.addUpdateRange(wlo, whi - wlo + 1);
       this.waterAttr.needsUpdate = true;
     }
-    for (const l of this.layers) l.update(dt, onPop);
+    for (const l of this.layers) if (l.pending.length) l.update(dt, onPop);
   }
 
   dispose() {
     this.scene.remove(this.group);
     this.group.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
       if (o.geometry) o.geometry.dispose();
       if (o.material) o.material.dispose();
     });

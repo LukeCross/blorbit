@@ -44,6 +44,10 @@ export class Stardust {
     this.m = new THREE.Matrix4();
     this.q = new THREE.Quaternion();
     this.s = new THREE.Vector3();
+    this.spin = new THREE.Quaternion();
+    this.pos = new THREE.Vector3();
+    this.got = [];
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.up = new THREE.Vector3(0, 1, 0);
   }
 
@@ -56,7 +60,8 @@ export class Stardust {
 
   // returns positions collected this frame
   update(dt, time, blobPos, magnet = 2.4) {
-    const got = [];
+    const got = this.got;
+    got.length = 0;
     for (let i = 0; i < this.items.length; i++) {
       const it = this.items[i];
       if (it.state === 2) continue;
@@ -76,8 +81,8 @@ export class Stardust {
         }
       }
       const bob = it.state === 0 ? Math.sin(time * 2.5 + it.phase) * 0.12 : 0;
-      this.q.setFromUnitVectors(this.up, it.dir).multiply(new THREE.Quaternion().setFromAxisAngle(this.up, time * 2 + it.phase));
-      const pos = p.clone().addScaledVector(it.dir, bob);
+      this.q.setFromUnitVectors(this.up, it.dir).multiply(this.spin.setFromAxisAngle(this.up, time * 2 + it.phase));
+      const pos = this.pos.copy(p).addScaledVector(it.dir, bob);
       const pulse = 1 + Math.sin(time * 6 + it.phase) * 0.12;
       this.m.compose(pos, this.q, this.s.set(scale * pulse, scale * pulse * 1.3, scale * pulse));
       this.mesh.setMatrixAt(i, this.m);
@@ -88,6 +93,7 @@ export class Stardust {
 
   dispose() {
     this.scene.remove(this.mesh);
+    this.mesh.dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }
