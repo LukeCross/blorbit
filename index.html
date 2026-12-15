@@ -436,7 +436,7 @@
       .world-ring.done .fg { stroke: var(--c-done); }
       .world-ring.near .fg { stroke: var(--c-near); }
 
-      /* skin picker */
+      /* skin and companion picker */
       #skins {
         position: fixed; right: calc(env(safe-area-inset-right) + 14px); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 4;
       }
@@ -450,17 +450,22 @@
       }
       /* Keep the blob in view while trying on skins. */
       @media (orientation: landscape) {
-        #skin-menu { width: min(364px, 39vw - env(safe-area-inset-right) - 14px); }
+        #skin-menu { width: clamp(196px, 39vw - env(safe-area-inset-right) - 14px, 364px); }
       }
       @media (orientation: portrait) {
         #skin-menu { max-height: max(114px, 32vh - env(safe-area-inset-bottom) - 70px); }
       }
-      #skin-menu header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 6px; }
-      #skin-menu b { font: 600 18px var(--font-display); }
-      #skin-menu small { color: var(--ink-soft); }
-      #skin-grid {
+      #skin-menu header { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 10px 14px 4px; }
+      #skin-tabs button { padding: 7px 10px; }
+      #skin-menu small { color: var(--ink-soft); text-align: right; }
+      @media (orientation: landscape) and (max-width: 840px) {
+        #skin-menu header { flex-direction: column; }
+        #skin-tabs { width: 100%; }
+        #skin-tabs button { flex: auto; }
+      }
+      #skin-menu [role="tabpanel"] {
         display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 8px; padding: 6px 14px 16px;
-        overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
+        overflow-y: auto; scroll-padding-block: 6px; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
       }
       .skin {
         position: relative; height: 48px; border-radius: 16px; border: 1px solid transparent; cursor: pointer;
@@ -756,7 +761,7 @@
       .profile-choice .btn { margin: 0; }
       .avatar-picker { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
       .avatar-picker button { aspect-ratio: 1; border-radius: 16px; border: 2px solid transparent; cursor: pointer; font-size: 28px; display: grid; place-items: center; background: #fff; box-shadow: var(--shadow-sm); }
-      .avatar-picker button.none { font: 800 12px var(--font); }
+      .skin.none, .avatar-picker button.none { font: 800 12px var(--font); }
       .profile-note .link { background: none; border: 0; padding: 0; margin-left: 4px; color: var(--ink); font: 800 13px var(--font); text-decoration: underline; cursor: pointer; }
       .profile-note { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 13px; }
       .profile-panel .stats { grid-template-columns: repeat(3, 1fr); margin: 0 0 10px; }
@@ -1072,7 +1077,7 @@
         .pack-box { width: 170px; height: 240px; }
         .pack-box .pack-emoji { font-size: 66px; }
         .cards { gap: 10px; }
-        .card { width: min(29vw, 130px); height: min(41vw, 184px); }
+        .card { width: min(29vw, 130px); height: clamp(158px, 41vw, 184px); }
         .card-emoji { font-size: min(10vw, 44px); }
         .card-front { gap: 2px; }
         .card-front b { font-size: 12px; line-height: 1.1; padding: 0 5px; text-align: center; }
@@ -1082,7 +1087,7 @@
         .rank-head { font-size: 9px; letter-spacing: 0.02em; line-height: 1.1; }
         .rank-box .rank-bar { height: 4px; }
         .dupe { top: 8px; right: 9px; font-size: 11px; }
-        .ribbon { font-size: 9px; padding: 3px 30px; right: -34px; top: 10px; }
+        .ribbon { font-size: 9px; padding: 3px 30px; right: -25px; top: 7px; }
         #pack-actions .btn { margin: 4px; }
       }
 
@@ -1332,10 +1337,17 @@
     <div id="popups"></div>
     <div id="finds"></div>
     <div id="skins" class="hidden">
-      <button class="pill-btn icon-btn" id="skins-btn" title="Change skin" aria-controls="skin-menu" aria-expanded="false"></button>
+      <button class="pill-btn icon-btn" id="skins-btn" title="Change skin or companion" aria-controls="skin-menu" aria-expanded="false"></button>
       <div id="skin-menu" class="glass hidden">
-        <header><b>Choose a skin</b><small id="skin-name"></small></header>
-        <div id="skin-grid" role="group" aria-label="Choose a skin"></div>
+        <header>
+          <div class="segmented" id="skin-tabs" role="tablist" aria-label="Change skin or companion">
+            <button id="skin-tab" role="tab" aria-controls="skin-grid">Skins</button>
+            <button id="companion-tab" role="tab" aria-controls="companion-grid">Companions</button>
+          </div>
+          <small id="skin-name"></small>
+        </header>
+        <div id="skin-grid" role="tabpanel" aria-labelledby="skin-tab"></div>
+        <div id="companion-grid" role="tabpanel" aria-labelledby="companion-tab" class="hidden"></div>
       </div>
     </div>
     <div id="toast" class="glass"></div>

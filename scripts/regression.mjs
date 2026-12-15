@@ -99,6 +99,10 @@ try {
   }), 'Only the small Skins button appears in the bottom right');
   await page.click('#skins-btn');
   assert.equal(await page.$$eval('#skin-grid button:enabled', (buttons) => buttons.map((b) => b.dataset.id).join()), 'classic');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.$eval('#skin-tabs [aria-selected="true"]', (b) => b.id), 'companion-tab');
+  assert.deepEqual(await page.$$eval('#companion-grid button:enabled', (buttons) => buttons.map((b) => b.dataset.id)), ['']);
+  assert.equal(await page.$eval('#companion-grid .active span', (el) => el.textContent), 'None');
   await page.keyboard.press('Escape');
   assert.equal(await page.$eval('#skins-btn', (b) => b.getAttribute('aria-expanded')), 'false');
   for (const [width, height] of [[320, 844], [375, 844], [568, 320], [720, 900], [721, 390], [390, 844]]) {
@@ -260,10 +264,26 @@ try {
   assert.equal(await page.$eval('#skins-btn', (b) => b.getAttribute('aria-expanded')), 'true');
   assert.deepEqual(await rotation(), [roll, 0, 0], 'Changing skins keeps the blob paused in place');
   assert.deepEqual(await equipped(), ['classic', 'classic', companion, avatar]);
+  await page.click('#companion-tab');
+  assert.equal(await page.$eval('#companion-grid [aria-pressed="true"]', (b) => b.dataset.id), companion);
+  const friend = `#companion-grid [data-id="${skin}"]`;
+  await page.click(friend);
+  assert.deepEqual(await equipped(), ['classic', 'classic', skin, avatar]);
+  assert.equal(await page.evaluate(() => window.blorbit.companion()?.id), skin);
+  assert.ok(await page.$('#skins-btn img'), 'The HUD icon still shows Classic Goo');
+  await page.keyboard.press('-');
+  assert.deepEqual(await equipped(), ['classic', 'classic', null, avatar]);
+  assert.equal(await page.evaluate(() => window.blorbit.companion()), null);
+  await page.keyboard.press(await page.$eval(friend + ' .key', (el) => el.textContent));
+  await page.click('#skin-tab');
+  assert.equal(await page.$eval('#skin-grid .active', (b) => b.dataset.id), 'classic');
+  assert.deepEqual(await equipped(), ['classic', 'classic', skin, avatar]);
+  assert.deepEqual(await rotation(), [roll, 0, 0], 'Changing companions keeps the blob paused in place');
   await page.click('#profile-btn');
   assert.equal(await page.$eval('#skin-menu', (el) => el.offsetWidth), 0);
   assert.ok(await page.$eval('#world-rings', (el) => el.offsetWidth));
   assert.equal(await page.$eval('#skin-picker .active', (b) => b.dataset.id), 'classic');
+  assert.equal(await page.$eval('#companion-picker .active', (b) => b.dataset.id), skin);
   await page.click('#profile-close');
   for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
     await page.setViewport({ width, height });
@@ -281,7 +301,7 @@ try {
     if (process.env.SHOTS) await page.screenshot({ path: `/tmp/blorbit-finds-${width}.png` });
   }
   assert.deepEqual(errors, []);
-  console.log('Skins button and Profile share the equipped skin independently of companion and avatar');
+  console.log('HUD tabs and Profile share independent skin and companion choices');
 
   await page.setViewport({ width: 568, height: 320 });
   const visible = (selector) => page.$eval(selector, (el) => {

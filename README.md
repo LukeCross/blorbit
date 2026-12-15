@@ -28,7 +28,7 @@ Replay the first-time guide in **Settings → Show guide** or read [How to play]
 | `G` | Choose a galaxy |
 | `N` | Start a new planet or manage a visit |
 | `B` / `P` | Open or close Collection / Shop, including on the title screen |
-| `1`–`9`, `0` / `-` | Equip an unlocked skin in galaxy order / return to Classic Goo |
+| `1`–`9`, `0` / `-` | Equip a skin in galaxy order / return to Classic Goo. On the Companions tab, choose a friend / travel solo |
 | `Tab` then `Enter` or `Space` | Open a pack, flip a card or inspect a find |
 | `Esc` | Close a panel or cancel a replacement |
 
@@ -58,7 +58,7 @@ Travel is free. Tap the galaxy icon beside the planet name to pause and switch g
 
 ### Skins and companions
 
-Tap the skin icon at the bottom right to pause mid-roll and try on unlocked skins. Tap outside the picker or press `Esc` to resume wearing your last choice. Try rolling up to a creature in their matching skin for a double bounce.
+Tap the skin icon at the bottom right to pause mid-roll. Use **Skins** to try on a skin and **Companions** to pick an awakened friend or **None** to travel solo. You can change either choice independently. Tap outside the picker or press `Esc` to resume. Try rolling up to a creature in their matching skin for a double bounce.
 
 The first creature you wake joins you. They follow your trail, explore nearby plants, nap when you stop and lead the way when you use **Find spot**. You do all the painting and collecting.
 

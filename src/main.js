@@ -49,12 +49,10 @@ quality.tier = save.quality === 'auto' ? detectTier() : save.quality;
 let resetting = false; // once a reset starts, nothing may write the old progress back
 const persist = () => !resetting && localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 initMotion(save, persist);
-// The skin picker shows Classic, this galaxy's creatures (locked ones too), then any skins you've
-// unlocked in other galaxies. '-' wears Classic Goo; 1-9 then 0 wear this galaxy's creatures.
+// Both tabs start with this galaxy's creatures (locked ones too), then friends from other galaxies.
 const hereCreatures = () => creaturesOf(planet?.galaxy ?? save.galaxy);
-const skinOrder = () => ['classic', ...hereCreatures(), ...CREATURE_IDS.filter((c) => !hereCreatures().includes(c) && save.unlocked.includes(c))];
 function skinKey(id) {
-  if (id === 'classic') return '-';
+  if (!id || id === 'classic') return '-';
   const i = hereCreatures().indexOf(id);
   return i >= 0 && i < 10 ? String((i + 1) % 10) : '';
 }
@@ -148,13 +146,21 @@ let critters = null;
 let stardust = null;
 let creatures = [];
 let companion = null;
+function updateCompanion(dt) {
+  if (!save.companion) return;
+  companion ??= new Companion(scene, save.companion);
+  companion.update(dt, planet, blob, spotHint.direction);
+}
+
 function selectCompanion(id) {
-  if (id && (!CREATURE_IDS.includes(id) || !save.unlocked.includes(id))) return;
+  if (id !== null && (!CREATURE_IDS.includes(id) || !save.unlocked.includes(id))) return;
   if (id === save.companion) return;
   companion?.dispose();
   companion = null;
   save.companion = id;
   persist();
+  updatePickerSelection('companion');
+  if (state === 'play') updateCompanion(0); // Preview the new friend while play is paused.
 }
 
 let regions = [];
@@ -224,27 +230,57 @@ function buildRegionUI() {
   });
 }
 
-function updateSkinSelection() {
-  const current = SKINS[blob.skinId].name;
-  $('skins-btn').innerHTML = skinIcon(blob.skinId);
-  $('skins-btn').setAttribute('aria-label', `Change skin, wearing ${current}`);
-  $('skin-name').textContent = current;
-  for (const button of $('skin-grid').children) {
-    const active = button.dataset.id === blob.skinId;
+const skinTabs = ['skin', 'companion'];
+let skinTab = 'skin';
+const currentChoice = (kind) => kind === 'skin' ? blob.skinId : save.companion;
+function choiceName(kind, id) {
+  if (!id) return 'None';
+  return kind === 'skin' ? SKINS[id].name : SKINS[id].name.replace(/ Blob$/, '');
+}
+
+function updatePickerSelection(kind) {
+  const id = currentChoice(kind);
+  if (kind === 'skin') {
+    $('skins-btn').innerHTML = skinIcon(id);
+    $('skins-btn').setAttribute('aria-label', `Change skin or companion, wearing ${SKINS[id].name}`);
+  }
+  if (kind === skinTab) $('skin-name').textContent = choiceName(kind, id);
+  for (const button of $(`${kind}-grid`).children) {
+    const active = button.dataset.id === (id || '');
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', active);
   }
 }
 
 function buildSkinBar() {
-  $('skin-grid').innerHTML = skinOrder().map((id) => {
-    const unlocked = save.unlocked.includes(id);
-    const key = skinKey(id);
-    const title = unlocked ? SKINS[id].name + (key ? ` (press ${key})` : '') : `Wake ${cap(id)} to unlock`;
-    return `<button class="skin ${unlocked ? '' : 'locked'}" data-id="${id}" ${unlocked ? '' : 'disabled'}
-      title="${title}" aria-label="${title}"><span>${skinIcon(id)}</span>${unlocked && key ? `<i class="key">${key}</i>` : ''}</button>`;
-  }).join('');
-  updateSkinSelection();
+  const here = hereCreatures();
+  const others = CREATURE_IDS.filter((id) => !here.includes(id) && save.unlocked.includes(id));
+  for (const kind of skinTabs) {
+    const choices = [kind === 'skin' ? 'classic' : '', ...here, ...others];
+    $(`${kind}-grid`).innerHTML = choices.map((id) => {
+      const unlocked = !id || save.unlocked.includes(id);
+      const key = skinKey(id);
+      const title = unlocked ? choiceName(kind, id) + (key ? ` (press ${key})` : '') : `Wake ${choiceName('companion', id)} to unlock`;
+      return `<button class="skin ${id ? '' : 'none'} ${unlocked ? '' : 'locked'}" data-id="${id}" ${unlocked ? '' : 'disabled'}
+        title="${title}" aria-label="${title}"><span>${id ? skinIcon(id) : 'None'}</span>${unlocked && key ? `<i class="key">${key}</i>` : ''}</button>`;
+    }).join('');
+    updatePickerSelection(kind);
+  }
+}
+
+function showSkinTab(kind) {
+  skinTab = kind;
+  for (const name of skinTabs) {
+    const tab = $(`${name}-tab`);
+    const selected = name === kind;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-selected', selected);
+    tab.tabIndex = selected ? 0 : -1;
+    $(`${name}-grid`).classList.toggle('hidden', !selected);
+  }
+  $('skin-name').textContent = choiceName(kind, currentChoice(kind));
+  $(`${kind}-tab`).focus();
+  $(`${kind}-grid`).querySelector('.active')?.scrollIntoView({ block: 'nearest' });
 }
 
 function showSkins(open, restoreFocus = true) {
@@ -253,15 +289,26 @@ function showSkins(open, restoreFocus = true) {
   $('skins-btn').setAttribute('aria-expanded', open);
   if (open) {
     $('skins-btn').classList.remove('fresh');
-    $('skin-grid').querySelector('.active')?.focus();
+    showSkinTab('skin');
   } else if (restoreFocus) {
     $('skins-btn').focus({ preventScroll: true });
   }
 }
 $('skins-btn').addEventListener('click', () => showSkins($('skin-menu').classList.contains('hidden')));
-$('skin-grid').addEventListener('click', (e) => {
-  const button = e.target.closest('button:enabled');
-  if (button) equip(button.dataset.id);
+for (const kind of skinTabs) {
+  $(`${kind}-tab`).addEventListener('click', () => showSkinTab(kind));
+  $(`${kind}-grid`).addEventListener('click', (e) => {
+    const button = e.target.closest('button:enabled');
+    if (!button) return;
+    if (kind === 'skin') equip(button.dataset.id);
+    else selectCompanion(button.dataset.id || null);
+  });
+}
+$('skin-tabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  e.stopPropagation();
+  showSkinTab(skinTab === 'skin' ? 'companion' : 'skin');
 });
 for (const event of ['pointerdown', 'focusin']) {
   document.addEventListener(event, (e) => {
@@ -279,7 +326,7 @@ function equip(id) {
   persist();
   sound.skinSwap();
   pendingSkinBurst = true;
-  updateSkinSelection();
+  updatePickerSelection('skin');
   if (!$('profile').classList.contains('hidden')) renderSkin();
 }
 
@@ -411,8 +458,11 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyN') $('new-planet').click();
   if (e.code === 'Escape') { if (state === 'guide') closeGuide(); shop.closeOffer(); shop.close(); $('book').classList.add('hidden'); $('galaxies').classList.add('hidden'); closeSettings(); closeProfile(); }
   if (classic || digit) {
-    equip(classic ? 'classic' : hereCreatures()[(Number(digit[1]) + 9) % 10]);
-    if (!$('skin-menu').classList.contains('hidden')) $('skin-grid').querySelector('.active')?.focus();
+    const open = !$('skin-menu').classList.contains('hidden');
+    const id = classic ? 'classic' : hereCreatures()[(Number(digit[1]) + 9) % 10];
+    if (open && skinTab === 'companion') selectCompanion(classic ? null : id);
+    else equip(id);
+    if (open) $(`${skinTab}-grid`).querySelector('.active')?.focus();
   }
   if (e.code === 'KeyG') toggleGalaxies();
 });
@@ -1138,6 +1188,7 @@ function completeRegion(i, delay = 0) {
   planet.patches.forEach((p, k) => { if (p.region === i && p.done < 0) completePatch(k, true); });
   const finished = completed === NUM_REGIONS;
   const { unlocked, opened } = rewardRegion(save, planet.biomes[i], r.id, planet.galaxy, finished);
+  const firstCompanion = unlocked && save.companion === r.id;
   persist();
   savePlanet();
   if (unlocked) buildSkinBar();
@@ -1160,10 +1211,10 @@ function completeRegion(i, delay = 0) {
       $('skins-btn').classList.remove('fresh');
       void $('skins-btn').offsetWidth;
       $('skins-btn').classList.add('fresh');
-      $('skins').querySelector(`[data-id="${r.id}"]`)?.classList.add('fresh');
-      const note = save.companion === r.id ? 'Your first companion! Change friends in Profile.'
-        : coarse.matches ? 'Tap your skin icon in the bottom right to try them on.'
-        : `Press ${skinKey(r.id)} to wear this skin or choose a companion in Profile.`;
+      $('skins').querySelectorAll(`[data-id="${r.id}"]`).forEach((button) => button.classList.add('fresh'));
+      const note = firstCompanion ? 'Your first companion! Tap your skin icon to change friends.'
+        : coarse.matches ? 'Tap your skin icon in the bottom right to choose a skin or companion.'
+        : `Press ${skinKey(r.id)} to wear this skin or click your skin icon to choose a companion.`;
       toast(`${skin.emoji} ${r.biome.name} restored!<small>${cap(r.id)} woke up. ${note}</small>`);
     } else {
       toast(`${skin.emoji} ${r.biome.name} restored!<small>${completed} of ${NUM_REGIONS} friends woken</small>`);
@@ -1425,10 +1476,7 @@ function frame(nowMs) {
   $('find-spot').classList.toggle('hidden', completed === NUM_REGIONS);
   if (state === 'play' && !paused) {
     spotHint.update(planet, dt);
-    if (save.companion) {
-      companion ??= new Companion(scene, save.companion);
-      companion.update(dt, planet, blob, spotHint.direction);
-    }
+    updateCompanion(dt);
   }
   updateUI(realDt);
   if (TIERS[quality.tier].post) composer.render();
