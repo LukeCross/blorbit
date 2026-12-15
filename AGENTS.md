@@ -15,12 +15,12 @@ Needs Node 20.19+ (or 22.12+), which is what Vite 8 requires.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (needed by every scripts/*.mjs check)
+npm run dev        # http://localhost:5173 (used by the manual browser checks)
 npm run build      # production build into dist/ (also a quick syntax/import sanity check)
 npm run preview
 ```
 
-There are **no unit tests** (`npm test` is a stub). Verification is: `npm run build`, then render the thing in a browser with the dev server running (see section 7).
+Run `npm test` for game data, progression, seed determinism, profile transfers and both monetisation builds. It also runs before Pages deploys. `npm run test:browser` starts its own Vite server and Chrome for saves, immediate reloads, visits, panels and motion. Set `CHROME_PATH` to override the Chrome executable. See section 7 for visual checks.
 
 Deploys: pushing to `main` runs `.github/workflows/deploy.yml` (GitHub Pages, site is https://blorbit.io). Don't push or commit unless the user asks.
 
@@ -50,9 +50,18 @@ Deploys: pushing to `main` runs `.github/workflows/deploy.yml` (GitHub Pages, si
 ```
 vite.config.js / site.config.js  Build: relative paths, robots/sitemap, ads.txt, GoatCounter and `data-monetized` plugins; `MONETIZED` flag
 index.html     All CSS (design tokens, HUD, panels, responsive rules), UI markup, SEO/share tags
-about.html     About & how-to-play page (static HTML, galaxy cards + counts are hand-written)
+about.html     About & how-to-play page linked from the title screen and Settings (static HTML, galaxy cards + counts are hand-written)
 privacy.html   Privacy policy
-src/main.js    Game loop, state, input, UI, saves, galaxy picker/travel, collection book (rank bars, legend), level HUD and level-up toast, profile panel (level card, name, avatar, find showcase, per-galaxy stats, and a Share box with a copyable "come and play" message). Exposes window.blorbit for scripts
+src/main.js    Game loop, state, HUD, settings, world changes, saving and celebrations. Exposes window.blorbit for scripts
+src/save.js    Save defaults, migrations, bitsets and profile export/import
+src/progression.js  Spot, biome and planet rewards, including creature unlocks
+src/input.js   Movement keys, joystick and tap steering
+src/camera.js  Camera rig, shakes, zoom and orbits
+src/motion.js  Live reduced motion preference (System/On/Off)
+src/travel.js  Galaxy cards and shared link handling
+src/book.js    Collection book, tabs and rank bars
+src/profile.js Profile panel, level card, name, avatar, showcase, stats and sharing
+tests/         Node game and production build regression tests
 src/planet.js  Icosphere terrain (terrain() switch), biome layout, patches ("spots"), slime painting, GLSL ground shader, prop layers
 src/galaxies.js  GALAXIES definitions, unlock rules, startup sanity checks
 src/biomes.js  BIOMES: terrain, colours, props, critters, particles, patches, finds
@@ -81,9 +90,10 @@ public/        Static files: og-image.png (share image, also the About hero), fa
 
 Key facts:
 - A **planet** picks **4 biomes** (`NUM_REGIONS = 4` in `planet.js`) from one galaxy. Planets are deterministic from `seed + galaxy`; each planet only shuffles its own galaxy's biome list, so **adding a galaxy never changes existing planets** (but adding/removing a biome inside an existing galaxy does).
-- Saves: main save `blorbit-save-v1` (stardust, skins, finds, settings, profile `name`/`avatar`/`showcase` (three find keys), `xp` (total; level and find ranks are derived, never stored), current galaxy, restored counts, `unlocked` creature ids, `seenGalaxies`, `adUnlocked`, `guideSeen`, `spotsDone` (spots restored ever; the first-time guide and bolder spot rings use them, see `GUIDE_SPOTS` in `main.js`)); one planet save per galaxy `blorbit-planet-v1:<galaxy>`.
+- Saves: main save `blorbit-save-v1` (stardust, skins, finds, settings, profile `name`/`avatar`/`showcase` (three find keys), `xp` (total; level and find ranks are derived, never stored), current galaxy, restored counts, `unlocked` creature ids, `seenGalaxies`, `adUnlocked`, `guideSeen`, `spotsDone` (spots restored ever; the first-time guide and bolder spot rings use them, see `GUIDE_SPOTS` in `save.js`)); one planet save per galaxy `blorbit-planet-v1:<galaxy>`.
+- Shared links use `sessionStorage` key `blorbit-visit-v1` for a temporary planet. Only Keep this planet can replace an unfinished regular save. Profile rewards still persist immediately. Save rewards before scheduling sounds and animations. The profile setting `motion` is `system` (default), `on` or `off`.
 - Galaxy unlock: `unlockedBy` (previous galaxy id) + `unlockAt` (0.8 = 80% of that galaxy's creatures woken). The chain today is a straight line. Players can also unlock one by watching a rewarded video (`save.adUnlocked`).
-- Unknown galaxy ids fall back to `'wild'` in `main.js` (`save.galaxy`, `bookTab`, planet-save migration). Don't change those.
+- Unknown galaxy ids fall back to `'wild'` in `save.js` and `book.js` (`save.galaxy`, `bookTab`, planet-save migration). Don't change those.
 - `window.blorbit` (bottom of `main.js`) exposes `save, newPlanet, travelTo, enterGalaxy, planet(), completeRegion(i), completePatch(k), buildSkinBar(), rollFind(biome, dir), addXp(save, n), galaxyOf(biomeId), blob, sound, shop, ...` for scripts.
 
 ---
@@ -216,7 +226,7 @@ grep -rnE "[0-9]+ biomes|[0-9]+ galaxies|[0-9]+ cards|biome definitions" index.h
 
 ### 6.9 UI layout that depends on the number of galaxies (check every time)
 - **Title galaxy picker** (`index.html`): `#title .galaxy-cards { width: min(1700px, 94vw) }` is sized so all cards fit one row on a wide desktop (title cards are `minmax(200px, 1fr)`; 8 cards need ~1700px). With more galaxies, raise that width and the `@media (min-width: 721px) and (max-width: 1810px) and (min-height: 501px)` upper bound (single swipeable row, `grid-auto-columns: 250px`, `width: 88vw`, scroll-snap) so the swipe row covers every width where they no longer fit. Phones (<=720px) use a stacked list. Verify at 1920, 1440, 1024 and 820 wide.
-- **Shop and collection galaxy tabs** (`.galaxy-tabs`): never wrap or truncate; they scroll sideways, and `renderKeepingTabs` (in `shop.js`, used by the shop and `renderBook`) preserves scroll position and reveals the active tab. Keep `position: relative` on `.galaxy-tabs` (the reveal math uses `offsetLeft`).
+- **Shop and collection galaxy tabs** (`.galaxy-tabs`): never wrap or truncate; they scroll sideways, and `renderKeepingTabs` (in `shop.js`, used by the shop and `renderBook` in `book.js`) preserves scroll position and reveals the active tab. Keep `position: relative` on `.galaxy-tabs` (the reveal math uses `offsetLeft`).
 - **Skin bar** (`#skins`): scrolls sideways; shows Classic, the current galaxy's creatures, then skins unlocked elsewhere. Number keys `1-9`, `0` map to the current galaxy's creatures.
 - **Level display** is the profile button itself (`#profile-btn`: avatar, `#lv-badge`, `#lv-fill`, `#lv-text`; tap = profile), so there is no separate level button. From 1300px wide it is a pill with the badge and bar beside the avatar (XP text from 1500px); narrower, and on phones, it stays a round avatar button with a small level tag and a thin bar along the bottom. `#xp-gain` (the floating "+N XP") is its own fixed element: under the right-hand buttons on desktop, bottom right (mirroring the find cards) on phones. The right-hand group is the widest thing in the top row, so check it against the centred planet card.
 - **Corner buttons** (`#hud-left`: Menu, stardust, collection, shop; `#hud-right`: profile, settings, sound): the stardust/collection/shop buttons and the right-hand ones also show on the title screen (the Menu button hides there via `body.on-title`), so keep them tappable above the title layer.
@@ -238,7 +248,7 @@ grep -rnE "[0-9]+ biomes|[0-9]+ galaxies|[0-9]+ cards|biome definitions" index.h
 Everything in `scripts/` is a dev-only Puppeteer helper; none of it ships (Vite only bundles what `index.html` imports). Every script starts with a header comment giving its purpose and usage, so read that before running it.
 
 Shared conventions (copy them for a new script):
-- Needs the dev server on `:5173`; launch macOS Chrome from `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` with `headless: 'new'`, and `--use-angle=swiftshader --enable-unsafe-swiftshader` when WebGL is needed (the OG and overlay scripts only render HTML, so they skip it).
+- Except for `regression.mjs`, use the dev server on `:5173`; launch macOS Chrome from `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` with `headless: 'new'`, and `--use-angle=swiftshader --enable-unsafe-swiftshader` when WebGL is needed (the OG and overlay scripts only render HTML, so they skip it).
 - Seed a save through `localStorage.setItem('blorbit-save-v1', JSON.stringify({ unlocked: [...], guideSeen: true, v: 3 }))`, then reload. `unlocked` must list the earlier galaxies' creatures or later galaxies stay locked. `scripts/biome.mjs` has the list to copy. Put `guideSeen: true` in so the first-time guide doesn't cover the screen.
 - Wait for `#title-galaxies .galaxy-card`, then drive the game through `window.blorbit` (`newPlanet(seed, galaxy)`, `enterGalaxy`, `completeRegion(i)`, `blob.placeAt(pos, dir)`, `keys.up = true`...). Hold keys by setting `window.blorbit.keys`; `page.keyboard` works too.
 - Add `page.on('pageerror', ...)` so a runtime error is visible. Output goes to `/tmp`, never into the repo.

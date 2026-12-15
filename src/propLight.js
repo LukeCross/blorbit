@@ -48,7 +48,6 @@ const trees = new Set('tree bigOak pine palm willow maple parkTree appleTree moo
 export function addWind(kind, parts, galaxy, time) {
   const soft = stems.has(kind);
   if (!soft && !trees.has(kind)) return 0;
-  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 0;
   const sea = galaxy === 'sea';
   const speed = sea ? 0.85 : galaxy === 'sky' ? 2.6 : galaxy === 'safari' ? 1.25 : 1.8;
   const strength = soft ? (sea ? 0.14 : 0.095) : 0.032;

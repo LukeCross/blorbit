@@ -1,3 +1,4 @@
+import { reducedMotion } from './motion.js';
 import * as THREE from 'three';
 import { isSmooth } from './quality.js';
 
@@ -117,7 +118,7 @@ const FRAG = /* glsl */ `
   void main() {
     #ifdef DOT
       float d = length(gl_PointCoord - 0.5);
-      float a = smoothstep(0.5, 0.1, d);
+      float a = 1.0 - smoothstep(0.1, 0.5, d);
     #else
       float a = 1.0;
     #endif
@@ -149,11 +150,10 @@ class Weather {
     this.kind = null;
     this.want = null;
     this.fade = 0;
-    this.reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
 
   set(kind) {
-    this.want = this.reduced ? null : kind;
+    this.want = kind;
   }
 
   build(kind) {
@@ -189,9 +189,10 @@ class Weather {
   update(dt, center, scale) {
     // fade the old weather out, swap, fade the new one in
     const u = this.uniforms;
-    if (this.want !== this.kind) {
+    const want = reducedMotion ? null : this.want;
+    if (want !== this.kind) {
       this.fade -= dt * 2;
-      if (this.fade <= 0) { this.fade = 0; this.build(this.want); }
+      if (this.fade <= 0) { this.fade = 0; this.build(want); }
     } else if (this.kind) {
       this.fade = Math.min(1, this.fade + dt * 1.2);
     }
@@ -274,7 +275,7 @@ export class Atmosphere {
       if (this.nextFlash <= 0) { this.flash = 1; this.sound.thunder(); this.nextFlash = rnd(9, 20); }
     }
     this.flash = Math.max(0, this.flash - dt * 2.5);
-    const f = this.flash > 0 ? this.flash * (0.6 + 0.4 * Math.sin(this.flash * 30)) : 0;
+    const f = !reducedMotion && this.flash > 0 ? this.flash * (0.6 + 0.4 * Math.sin(this.flash * 30)) : 0;
     this.hemiI += (t.hemiI - this.hemiI) * k;
     this.sunI += (t.sunI - this.sunI) * k;
     this.hemi.intensity = this.hemiI + f * 0.8;

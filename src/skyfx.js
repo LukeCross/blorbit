@@ -115,9 +115,9 @@ export class Backdrop {
         void main() {
           vec2 p = gl_PointCoord - 0.5;
           float d = length(p);
-          float core = smoothstep(0.5, 0.0, d);
+          float core = 1.0 - smoothstep(0.0, 0.5, d);
           // four-point sparkle for the bigger stars
-          float rays = max(smoothstep(0.08, 0.0, abs(p.x)) , smoothstep(0.08, 0.0, abs(p.y))) * smoothstep(0.5, 0.1, d);
+          float rays = (1.0 - smoothstep(0.0, 0.08, min(abs(p.x), abs(p.y)))) * (1.0 - smoothstep(0.1, 0.5, d));
           float a = clamp(core * core + rays * 0.6, 0.0, 1.0) * vTw;
           gl_FragColor = vec4(vCol * 2.2, a);
           #include <tonemapping_fragment>

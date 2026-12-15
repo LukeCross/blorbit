@@ -185,8 +185,7 @@
       @keyframes ldrip { 0% { opacity: 0; transform: scale(0.4); } 15% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(0.6) translateY(2px); } }
       @keyframes ldot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) {
-        .lblob, .lshadow, .lbody, .lsquash { animation: none; }
-        .lblob { animation: bob 2.4s ease-in-out infinite; }
+        .lblob, .lshadow, .lbody, .lsquash, .ltext span { animation: none; }
         .ldrip { display: none; }
       }
       /* the title card pops in once the game is ready */
@@ -293,6 +292,9 @@
       .galaxy-card .lock .bar i { display: block; height: 100%; border-radius: 99px; background: var(--iridescent); }
       .galaxy-card .badge { position: absolute; top: 10px; right: 10px; padding: 3px 10px; border-radius: 99px; font: 900 11px var(--font); letter-spacing: 0.06em; background: var(--pink-deep); color: #fff; box-shadow: var(--shadow-sm); }
       .galaxy-note { margin: 4px 0 14px; color: var(--ink-soft); font-size: 14px; }
+      #visit-options { display: flex; flex-wrap: wrap; gap: 8px; }
+      #visit-options p { width: 100%; margin: 0; }
+      #visit-options .btn { margin: 0; }
       .choose { font: 600 16px var(--font-display); color: var(--ink-soft); margin: 0 0 12px; }
 
       /* galaxy tabs in the shop and the collection book */
@@ -582,7 +584,14 @@
         background: linear-gradient(110deg, transparent 42%, rgba(255,255,255,1) 50%, transparent 58%); animation: mastered-shine 3.2s ease-in-out infinite;
       }
       @keyframes mastered-glow { 0%, 100% { box-shadow: 0 0 8px rgba(168,124,245,0.55), 0 0 14px rgba(255,160,215,0.35); } 50% { box-shadow: 0 0 14px rgba(168,124,245,0.95), 0 0 26px rgba(255,160,215,0.7); } }
-      @media (prefers-reduced-motion: reduce) { .slot.mastered, .slot.mastered::after { animation: none; } .slot.mastered { box-shadow: 0 0 14px rgba(168,124,245,0.9), 0 0 22px rgba(255,160,215,0.6); } .slot.mastered::after { display: none; } }
+      body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+      body.reduce-motion :is(#warp, .pack-shine, .ldrip) { display: none; }
+      body.reduce-motion .slot.mastered::after, body.reduce-motion .card.l.flipped .card-front::after { display: none; }
+      body.reduce-motion .slot.mastered { box-shadow: 0 0 14px rgba(168,124,245,0.9), 0 0 22px rgba(255,160,215,0.6); }
       @keyframes mastered-shine { 0% { transform: translateX(-70%); } 55%, 100% { transform: translateX(70%); } }
 
       /* shop */
@@ -1194,6 +1203,11 @@
           <button class="btn secondary small" id="galaxies-close">Close</button>
         </div>
         <p class="galaxy-note">Travel is free, and the planet you're working on in each galaxy is saved for when you come back.</p>
+        <div class="galaxy-note hidden" id="visit-options">
+          <p>You're visiting a shared planet. Your own planet is safe. Leaving ends the visit, but you keep your rewards.</p>
+          <button class="btn small" id="visit-return">Return to my planet</button>
+          <button class="btn small secondary" id="visit-keep">Keep this planet</button>
+        </div>
         <div class="galaxy-cards" id="galaxy-list"></div>
       </div>
     </div>
@@ -1242,6 +1256,15 @@
             <button data-q="auto">Auto</button><button data-q="smooth">Smooth</button><button data-q="pretty">Pretty</button>
           </div>
         </div>
+        <div class="setting-row">
+          <div>
+            <b>Reduce motion</b>
+            <small>Calmer camera, fewer particles and no flashes. System follows your device.</small>
+          </div>
+          <div class="segmented" id="motion-picker" role="group" aria-label="Reduce motion">
+            <button data-motion="system">System</button><button data-motion="on">On</button><button data-motion="off">Off</button>
+          </div>
+        </div>
         <div class="setting-row touch-only">
           <div>
             <b>Touch controls</b>
@@ -1278,12 +1301,15 @@
           </div>
           <button class="toggle" id="colorblind" role="switch" aria-checked="false" aria-label="Colorblind mode"><span class="switch"></span></button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row stacked">
           <div>
             <b>How to play</b>
-            <small>A quick reminder of what to do on a planet.</small>
+            <small>Replay the quick guide or read more about the game and its galaxies.</small>
           </div>
-          <button class="btn secondary small" id="guide-open">Show guide</button>
+          <div class="privacy-actions">
+            <button class="btn secondary small" id="guide-open">Show guide</button>
+            <a class="btn secondary small" href="./about.html" target="_blank" rel="noopener">About Blorbit</a>
+          </div>
         </div>
         <div class="setting-row stacked">
           <div>

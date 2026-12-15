@@ -102,7 +102,7 @@ export const BIOMES = {
       { name: 'Moon trees', shape: 'blob', ...L, dead: 0x3f3a4a, alive: 0x5a4ab0, props: [['moonTree', 0.04]], critters: [['firefly', 2]] },
     ],
     patchCount: 8,
-    finds: [['🍄', 'Glowcap', 'c'], ['🪻', 'Moonflower', 'c'], ['🕯️', 'Candle', 'c'], ['🌿', 'Silver fern', 'u'], ['🌛', 'Moonstone', 'u'], ['🦉', 'Owl', 'r'], ['🔮', 'Crystal ball', 'e'], ['🧚', 'Fairy', 'l']],
+    finds: [['🍄', 'Glowcap', 'c'], ['🪻', 'Moonflower', 'c'], ['🕯️', 'Candle', 'c'], ['🌿', 'Silver fern', 'u'], ['🌛', 'Moonstone', 'u'], ['👀', 'Owl', 'r'], ['🔮', 'Crystal ball', 'e'], ['🧚', 'Fairy', 'l']],
   },
   garden: {
     name: 'Snail Garden', creature: 'snail', weight: 0.06, terrain: 'gentle',
@@ -192,7 +192,7 @@ export const BIOMES = {
       { name: 'Forest trail', shape: 'path', dead: 0x746a62, alive: 0xb08a5a, props: [['pathStone', 0.1], ['lantern', 0.02, 'rim']] },
     ],
     patchCount: 9,
-    finds: [['🍂', 'Fallen leaf', 'c'], ['🌰', 'Chestnut', 'c'], ['🍎', 'Apple', 'c'], ['🎃', 'Pumpkin', 'u'], ['🧺', 'Picnic basket', 'u'], ['🥧', 'Apple pie', 'r'], ['🐿️', 'Squirrel', 'e'], ['🍁', 'Golden maple', 'l']],
+    finds: [['🍂', 'Fallen leaf', 'c'], ['🌰', 'Chestnut', 'c'], ['🍎', 'Apple', 'c'], ['🎃', 'Pumpkin', 'u'], ['🧺', 'Picnic basket', 'u'], ['🥧', 'Apple pie', 'r'], ['🐹', 'Squirrel', 'e'], ['🍁', 'Golden maple', 'l']],
   },
 };
 

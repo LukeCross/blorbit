@@ -1,3 +1,4 @@
+import { reducedMotion } from './motion.js';
 import * as THREE from 'three';
 import { upload } from './buffers.js';
 
@@ -53,8 +54,8 @@ export class Particles {
         void main() {
           vec2 c = gl_PointCoord - 0.5;
           float d = length(c);
-          float a = smoothstep(0.5, 0.15, d);
-          float core = smoothstep(0.35, 0.0, d);
+          float a = 1.0 - smoothstep(0.15, 0.5, d);
+          float core = 1.0 - smoothstep(0.0, 0.35, d);
           gl_FragColor = vec4(vCol * (1.0 + core * 0.6), a * vAlpha * 0.9);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -79,6 +80,7 @@ export class Particles {
 
   // Fountain of sparkles from a point on the surface
   burst(origin, up, colors, count = 60, speed = 6, size = 0.35, life = 1.4) {
+    if (reducedMotion) { count = Math.ceil(count / 5); speed *= 0.5; }
     const v = this.velocity;
     const n = this.normal.copy(up).normalize();
     for (let k = 0; k < count; k++) {

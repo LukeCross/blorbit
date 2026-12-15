@@ -1,3 +1,4 @@
+import { reducedMotion } from './motion.js';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeNoise3, mulberry32 } from './noise.js';
@@ -1165,7 +1166,7 @@ export class Planet {
 
   update(dt, onPop) {
     this.time += dt;
-    this.uniforms.uTime.value = this.time;
+    if (!reducedMotion) this.uniforms.uTime.value += dt;
     const t = this.time;
     const regionGlow = this.regionDone.map((d, r) => d < 0 && this.coverage(r) > 0.88);
     const lastFew = this.regionDone.map((d, r) => {
@@ -1221,7 +1222,7 @@ export class Planet {
         if (t - this.paintTime[i] > LIFE_DELAY) dyn[k + 1] = Math.min(1, dyn[k + 1] + dt * LIFE_RATE);
         pending = true;
       }
-      if (dyn[k + 2] > 0) dyn[k + 2] = Math.max(0, dyn[k + 2] - dt * 1.8);
+      if (dyn[k + 2] > 0) dyn[k + 2] = reducedMotion ? 0 : Math.max(0, dyn[k + 2] - dt * 1.8);
       const g = !this.painted[i] && (regionGlow[r] || (p >= 0 && patchGlow[p])) ? 1 : 0;
       dyn[k + 3] += (g - dyn[k + 3]) * Math.min(1, dt * 4);
       // The shader pulses settled glow without further vertex uploads.

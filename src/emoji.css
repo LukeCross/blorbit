@@ -32,7 +32,7 @@
 @font-face {
   font-family: 'Blorbit Emoji'; font-display: swap;
   src: url(/fonts/emoji/colr-7.woff2) format('woff2') tech(color-COLRv1), url(/fonts/emoji/svg-7.woff2) format('woff2') tech(color-SVG);
-  unicode-range: U+200d, U+2600-2601, U+2604, U+26c8, U+26f0, U+2728, U+2744, U+2b50, U+fe0f, U+1f300, U+1f305, U+1f308, U+1f30a-1f30c, U+1f311, U+1f315, U+1f319-1f31b, U+1f31f-1f320, U+1f32a-1f32c, U+1f331-1f335, U+1f337-1f33c, U+1f33e-1f344, U+1f3d4, U+1f3d6, U+1f3dc-1f3de, U+1f400, U+1f405-1f406, U+1f409-1f40d, U+1f410-1f413, U+1f416-1f417, U+1f419-1f428, U+1f42a-1f42c, U+1f430-1f431, U+1f433, U+1f436, U+1f438, U+1f43a-1f43c, U+1f43e-1f43f, U+1f4a7, U+1f525, U+1f573, U+1f577-1f578, U+1f940, U+1f980-1f98c, U+1f98e, U+1f990-1f992, U+1f994-1f997, U+1f99a-1f9a6, U+1f9a8-1f9ad, U+1fa90, U+1faa8, U+1fab0-1fab2, U+1fab4-1fabd, U+1fabf, U+1face, U+1fae7;
+  unicode-range: U+200d, U+2600-2601, U+2604, U+26c8, U+26f0, U+2728, U+2744, U+2b50, U+fe0f, U+1f300, U+1f305, U+1f308, U+1f30a-1f30c, U+1f311, U+1f315, U+1f319-1f31b, U+1f31f-1f320, U+1f32a-1f32c, U+1f331-1f335, U+1f337-1f33c, U+1f33e-1f344, U+1f3d4, U+1f3d6, U+1f3dc-1f3de, U+1f400, U+1f405-1f406, U+1f409-1f40d, U+1f410-1f413, U+1f416-1f417, U+1f419-1f428, U+1f42a-1f42c, U+1f430-1f431, U+1f433, U+1f436, U+1f438-1f43c, U+1f43e-1f43f, U+1f4a7, U+1f525, U+1f573, U+1f577-1f578, U+1f940, U+1f980-1f98c, U+1f98e, U+1f990-1f992, U+1f994-1f997, U+1f99a-1f9a6, U+1f9a8-1f9ad, U+1fa90, U+1faa8, U+1fab0-1fab2, U+1fab4-1fabd, U+1fabf, U+1face, U+1fae7;
 }
 @font-face {
   font-family: 'Blorbit Emoji'; font-display: swap;
@@ -42,5 +42,5 @@
 @font-face {
   font-family: 'Blorbit Emoji'; font-display: swap;
   src: url(/fonts/emoji/colr-9.woff2) format('woff2') tech(color-COLRv1), url(/fonts/emoji/svg-9.woff2) format('woff2') tech(color-SVG);
-  unicode-range: U+200d, U+2620, U+2728, U+2b50, U+fe0f, U+1f31a-1f31b, U+1f31f, U+1f32b, U+1f38a, U+1f441, U+1f446, U+1f448-1f449, U+1f463, U+1f47b, U+1f480, U+1f4a6, U+1f4a9, U+1f4ab, U+1f525, U+1f573, U+1f5a4, U+1f9a0, U+1f9b4, U+1f9b7, U+1f9e0;
+  unicode-range: U+200d, U+2620, U+2728, U+2b50, U+fe0f, U+1f31a-1f31b, U+1f31f, U+1f32b, U+1f38a, U+1f440-1f441, U+1f446, U+1f448-1f449, U+1f463, U+1f47b, U+1f480, U+1f4a6, U+1f4a9, U+1f4ab, U+1f525, U+1f573, U+1f5a4, U+1f9a0, U+1f9b4, U+1f9b7, U+1f9e0;
 }

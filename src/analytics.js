@@ -17,7 +17,7 @@ function flush() {
 }
 
 export function track(name) {
-  if (!document.querySelector('script[data-goatcounter]')) return;
+  if (!globalThis.document?.querySelector('script[data-goatcounter]')) return;
   queue.push(name);
   if (flush()) return;
   const t = setInterval(() => (flush() || queue.length > 50) && clearInterval(t), 500);

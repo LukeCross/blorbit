@@ -27,7 +27,7 @@ When you boot the game you **choose your galaxy**. Each galaxy is its own set of
 
 Can't wait? Every locked galaxy card also has **🎬 Watch a video to unlock**. Watch one short rewarded video to the end and that galaxy unlocks for good. Skipping leaves it locked, and you can try again any time.
 
-Travel between unlocked galaxies is **free**. Tap the galaxy icon next to the planet name or press `G`, or go **🏠 Menu** (top left, also on the planet-restored screen) to get back to the galaxy picker. Each galaxy keeps its own half-finished planet, so you can leave one and come back to it later. Your stardust, skins and collection are shared across every galaxy, so a cat can roll around Wildbloom.
+Travel between unlocked galaxies is **free**. Tap the galaxy icon next to the planet name or press `G`, or go **🏠 Menu** (top left, also on the planet-restored screen) to get back to the galaxy picker. The galaxy picker pauses play. Each galaxy keeps its own half-finished planet, so you can leave one and come back to it later. Your stardust, skins and collection are shared across every galaxy, so a cat can roll around Wildbloom.
 
 ### First-time help
 A new player gets a three-card guide (screenshots from `public/guide/`, rebuilt with `node scripts/guide-shots.mjs` while the dev server runs) the first time they press play: look for glowing spots, roll over a whole spot, wake the creatures. Until they restore their first three spots the spot rings are bolder and pulse faster with a soft wash inside (the `uGuide` shader uniform fades out), and a "Roll onto a glowing spot" hint shows until the first one is done. Settings has a **Show guide** button to reopen it. Saved as `guideSeen` and `spotsDone`; saves from before this feature count as having seen it.
@@ -122,9 +122,10 @@ Pick a galaxy on the title screen to start, or press `Enter` to jump back into t
 - Swipe the skin strip at the bottom to browse and equip skins.
 
 ### Settings
+- **Reduce motion** follows your device by default (*System*). Choose *On* or *Off* to override it. It stops camera shake, zoom kicks, brief slowdowns, flashes, swaying plants and UI animations, and reduces particle bursts.
 - **Graphics:** *Auto* (default), *Smooth* or *Pretty*. See [Performance](#performance) below.
 - **Touch controls** (touch devices only): *Tap sides* or *Joystick*.
-- **How to play:** a *Show guide* button that reopens the first-time guide.
+- **How to play:** Choose *Show guide* to replay the first-time guide or *About Blorbit* to open the full instructions in a new tab.
 - **Turning sensitivity:** a slider from 40% to 160% that scales how fast the blob turns.
 - **Master volume:** a slider from 0% to 100% for all sound (the speaker button, or M, still mutes). Saved as `volume`.
 - **Colorblind mode:** swaps meaningful colours to a blue/orange palette that stays distinct for protanopia, deuteranopia and tritanopia. It adds ✓ badges on finished biomes, a pulse on nearly-finished ones and ●/◆/▲/★ markers on uncommon/rare/epic/legendary finds, so nothing relies on colour alone. It also raises secondary text contrast above the WCAG AA guideline of 4.5:1.
@@ -141,18 +142,23 @@ You'll need [Node.js](https://nodejs.org/) 20.19+ (or 22.12+, which is what Vite
 ```bash
 npm install      # install dependencies
 npm run dev      # start the Vite dev server (http://localhost:5173)
+npm test         # game rules, save transfer and both monetisation builds
+npm run test:browser  # isolated Vite server and Chrome for reloads, visits, panels and rewards
 npm run build    # production build into dist/
 npm run preview  # serve the production build locally
 ```
 
+The browser tests use installed Chrome on macOS or Linux. Set `CHROME_PATH` to use a different executable. Set `SHOTS=1` to save visit and settings screenshots in `/tmp`.
+
 Handy URL parameters (dev or live):
-- `?seed=12345` loads that exact planet (in your current galaxy), and `&galaxy=<id>` picks the galaxy (`wild`, `city`, `sky`, `safari`, `sea`, `feast`, `gloom` or `stomp`).
+- `?seed=12345` opens a temporary visit in your current galaxy. Add `&galaxy=<id>` to pick an unlocked galaxy (`wild`, `city`, `sky`, `safari`, `sea`, `feast`, `gloom` or `stomp`).
+  Choose **Visit shared planet** on the title screen. Tap **Visiting** or press **N** to return to your own planet or keep the shared one. Replacing an unfinished planet requires confirmation. Visits survive a reload in the same tab. Returning home or travelling elsewhere ends the visit. Your rewards stay on your profile. Exports include your regular planets and rewards, and exclude temporary visits.
 - `?debug` shows an on-screen panel with the GPU, its limits, any shader or console errors and which emoji font build is in use (with test rows for each build), for devices with no console. Run `npx vite --host` to reach the dev server from a phone or tablet on your network.
 
 The `dist/` folder is fully static. Drop it on any static host (GitHub Pages, Netlify, Vercel, S3, etc.).
 
 ### Deploying to GitHub Pages
-`.github/workflows/deploy.yml` builds the game and publishes `dist/` to GitHub Pages on every push to `main`. You can also run it by hand from the **Actions** tab.
+`.github/workflows/deploy.yml` runs `npm test`, builds the game and publishes `dist/` to GitHub Pages on every push to `main`. You can also run it by hand from the **Actions** tab.
 
 To turn it on, open the repo's **Settings → Pages** and set **Source** to **GitHub Actions**. The game will be live at `https://<user>.github.io/<repo>/`. `vite.config.js` uses relative asset paths, so it works under any repo name.
 
@@ -167,7 +173,7 @@ The site lives at **https://blorbit.io**, and the build is set up for search eng
 - **Icons:** `public/favicon.svg`, an Apple touch icon, and `public/site.webmanifest` with 192px and 512px icons, for "Add to Home Screen".
 - **Structured data:** a JSON-LD block marks the game page as a free, single-player web-browser video game.
 - **`robots.txt` and `sitemap.xml`:** generated at build time, listing every page with the build date. The `SITE` and `PAGES` values in `vite.config.js` control them.
-- **About & how to play page:** `about.html` gives search engines real text to rank, and is linked from the title screen.
+- **About & how to play page:** `about.html` gives search engines real text to rank, and is linked from the title screen and Settings.
 
 **Regenerating the share image:** with the dev server running, run `node scripts/og/capture.mjs`, which photographs a fully restored planet, then copy the frame you like to `scripts/og/planet.png` and run `node scripts/og/compose.mjs`. The layout is in `scripts/og/compose.html`. To redraw the icons after editing `public/favicon.svg`, run `node scripts/og/icons.mjs`.
 
@@ -240,7 +246,7 @@ There are no models, textures or sound assets. Everything you see and hear is ge
 
 ### Props and critters
 - About 170 procedurally modelled prop types (trees, flowers, cacti, crystals, lanterns, lollipops and more) are rendered with **InstancedMesh**, so thousands of objects cost only a handful of draw calls.
-- Props grow in with an elastic "pop" when their patch of ground comes alive. Withered grey stand-ins mark where they'll appear. Prop shading is baked into vertex colours, including the shade from nearby surfaces above each vertex. Trees and landmarks cast soft contact shadows baked into the terrain colours. A vertex shader sways plants in the wind or current, with the roots held still. The sway is skipped if the device requests reduced motion.
+- Props grow in with an elastic "pop" when their patch of ground comes alive. Withered grey stand-ins mark where they'll appear. Prop shading is baked into vertex colours, including the shade from nearby surfaces above each vertex. Trees and landmarks cast soft contact shadows baked into the terrain colours. A vertex shader sways plants in the wind or current, with the roots held still. The sway stops while Reduce motion is active.
 - Butterflies, bees, fireflies, birds, crabs, fish and other critters wander each biome. Ambient particles like pollen, snow and embers drift around too.
 
 ### The blob
@@ -284,7 +290,15 @@ vite.config.js      Build config: relative paths, robots.txt/sitemap, ads.txt, G
 site.config.js      The `MONETIZED` flag
 privacy.html        The privacy policy page
 src/
-  main.js           Game loop, state, input, UI, saving and orchestration
+  main.js           Game loop, state, HUD, settings and orchestration
+  save.js           Save defaults, migrations, bitsets and profile transfers
+  progression.js    Immediate rewards for spots, biomes and planets
+  input.js          Movement keys, joystick and tap steering
+  camera.js         Follow camera, orbit and camera effects
+  motion.js         System preference and reduced motion overrides
+  book.js           Collection book and rank legend
+  profile.js        Profile, avatar, showcase and sharing
+  travel.js         Galaxy cards and shared planet links
   planet.js         Icosphere terrain, biome layout, spots, slime painting, prop layers
   galaxies.js       Galaxy definitions (which biomes belong to which galaxy) and unlock rules
   biomes.js         The 45 biome definitions (terrain, colours, props, critters, finds)
