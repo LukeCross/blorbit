@@ -127,6 +127,8 @@ npm run preview       # serve the build locally
 
 Browser tests use installed Chrome on macOS or Linux. Set `CHROME_PATH` to override the executable or `SHOTS=1` to save screenshots in `/tmp`. To debug on a phone or tablet, run `npx vite --host` and open the network URL with `?debug` for GPU limits, shader errors and emoji font checks.
 
+After four seconds, compare the flower and frog in **A page** with **E sbix** on Safari 27 or **D colr** on Chrome. Both should show the same rounded Noto artwork. On iPhone, Safari 27 can leave **C svg** blank and draw **D colr** as blocks even when the fonts load and the canvas checks report colour.
+
 ## Project structure
 
 Blorbit generates 3D models, textures and sound with Three.js and Web Audio. The UI uses plain HTML and CSS. See [AGENTS.md](AGENTS.md) for editing conventions and the galaxy checklist.
@@ -211,5 +213,5 @@ Set the counter URL to enable anonymous, cookie-free page views and events in pr
 
 ## Credits
 
-- [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) © Google, [SIL Open Font License 1.1](public/fonts/emoji/OFL.txt). Rebuild the bundled subset with [scripts/emoji-font.py](scripts/emoji-font.py).
+- [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) © Google, [SIL Open Font License 1.1](public/fonts/emoji/OFL.txt). [scripts/emoji-font.py](scripts/emoji-font.py) rebuilds the bundled subsets and uses `rsvg-convert` to make Apple's sbix font from the same SVG artwork.
 - Fredoka and Nunito via Google Fonts, SIL Open Font License.
