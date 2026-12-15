@@ -100,7 +100,9 @@ The first creature you wake joins you automatically. If you've already woken cre
 Your companion follows your trail around bends, even when you roll backwards. Bunnies hop, moths flutter and ghosts float. Stop for a moment and your companion may investigate something growing nearby. Stay still longer and they'll curl up for a nap. They celebrate when you clear a spot or put on their matching skin. Tap **Find spot** to have them lead the way beside the arrow. They never need feeding and leave the painting and collecting to you.
 
 ### Skins
-You start as the classic water blob. Tap the mint blob face at the start of the skin strip to switch back to Classic Goo. Each creature you wake becomes a skin with its own body colour and accessories: ears, shells, spines, antennae and more. All the features tumble with the blob as it rolls.
+You start as **Classic Goo**. Each creature you wake unlocks a skin with its own body colour and features like ears, shells, spines or antennae. They tumble with your blob as it rolls.
+
+Tap your current skin’s icon in the bottom right to pause. Your blob turns to face you while you try on as many unlocked skins as you like. Pick the mint blob face to switch back to Classic Goo. Tap the icon again, tap outside the picker or press `Esc` to resume wearing your last choice. You can also change skins in **Profile → Skin**, even from the title screen. Your companion and avatar stay the same.
 
 ---
 
@@ -119,15 +121,15 @@ You start as the classic water blob. Tap the mint blob face at the start of the 
 | `M` | Mute/unmute |
 | `-` | Equip the classic blob skin |
 | `1`–`9`, `0` | Equip this galaxy's creature skins, in order (if unlocked) |
-| `Esc` | Close the guide, an offer, the Shop, Collection, galaxy picker, Profile or Settings |
+| `Esc` | Close the guide, an offer, the Shop, Collection, galaxy picker, skin picker, Profile or Settings |
 
 Pick a galaxy on the title screen to start, or press `Enter` to jump back into the galaxy you were last in or start the offered shared visit. Your stardust, the Collection and the Shop (`B` / `P`) are also available from the title screen, so you can spend stardust before loading a planet.
 
 ### Touch (phones and tablets)
 - **Tap sides** (default): your blob rolls forward by itself. **Hold the left or right half** of the screen to turn; the turn starts gentle and builds up the longer you hold. Quick taps give a small nudge, and both thumbs down goes straight.
 - **Joystick** (optional, in Settings → Touch controls): **drag anywhere** to use a virtual joystick. Push up to roll forward and left/right to steer.
-- Tap the icons in the top bar for the Collection, Shop, Profile, Settings and sound. The auto-roll toggle appears when using the joystick. Profile has your level and XP, your quirky name (re-roll it as often as you like), separate **Companion** and **Avatar** sections, three showcase slots for your favourite finds, and your stats overall and per galaxy. **Share** opens a ready-made "come and play" message with your name, progress, favourite finds and the game's link, with a Copy button.
-- Swipe the skin strip at the bottom to browse and equip skins.
+- Tap the icons in the top bar for the Collection, Shop, Profile, Settings and sound. The auto-roll toggle appears when using the joystick. Profile has your level and XP, your quirky name (re-roll it as often as you like), separate **Skin**, **Companion** and **Avatar** sections, three showcase slots for your favourite finds, and your stats overall and per galaxy. **Share** opens a ready-made "come and play" message with your name, progress, favourite finds and the game's link, with a Copy button.
+- Tap your skin icon in the bottom right to try on skins. Tap it again to resume playing.
 
 ### Settings
 - **Reduce motion** follows your device by default (*System*). Choose *On* or *Off* to override it. It stops camera shake, zoom kicks, brief slowdowns, flashes, swaying plants and UI animations, and reduces particle bursts. The letters on the title screen stay still and the blob in the “o” stops blinking. Galaxy cards no longer tilt on hover, buttons stay still and progress bars update instantly.
@@ -279,13 +281,14 @@ The game generates its 3D models, textures and sounds in code. The interface als
 The game is tuned to run on low-end laptops and phones:
 - **Quality tiers:** *Smooth* renders at up to one canvas pixel per CSS pixel with Lambert/Phong materials and no post-processing. *Pretty* adds 1.5× resolution, MSAA, a subtle bloom and a colour-grade pass, with PBR materials.
 - **Auto mode** starts with Smooth materials and adjusts the resolution of the 3D scene as you play. It steps down after sustained slow frames and recovers more gradually. The scale ranges from 0.7× to 1.25×, capped at the device pixel ratio. At the lowest setting it can also thin out weather and hide distant wildlife. Menus and text stay sharp. Choose Smooth or Pretty for a fixed scale.
-- The game targets 60 fps, including on high-refresh displays. Opening the galaxy picker, Shop, Collection, Profile or Settings pauses play and lowers the background target to 12 fps.
+- The game targets 60 fps, including on high-refresh displays. Opening the galaxy picker, skin picker, Shop, Collection, Profile or Settings pauses play and lowers the background target to 12 fps.
 - Props start updating when paint or a restoration wave reaches them. Props behind the horizon are packed out of the visible batch. Critters share instanced meshes by species, and particles only upload the live part of their buffers.
 
 ### Responsive UI
 On small screens the HUD switches to a compact layout:
-- The top bar uses compact buttons and counters. On very narrow or short screens, **Find spot** shows just the compass.
-- The skin dock becomes a swipeable strip.
+- The centred planet panel fits its widest row, with room for the four creature rings. On very narrow or short screens, **Find spot** shows just the compass.
+- Find cards stack upwards from the bottom left, with the newest card level with the skin icon. A compact XP popup sits just above the icon.
+- The skin grid scrolls vertically when it needs more room.
 - Panels open as bottom sheets.
 - The HUD leaves room for the notch and home indicator.
 
@@ -309,7 +312,7 @@ src/
   camera.js         Follow camera, orbit and camera effects
   motion.js         System preference and reduced motion overrides
   book.js           Collection book and rank legend
-  profile.js        Profile, avatar, companion picker, showcase and sharing
+  profile.js        Profile, skin, companion and avatar pickers, showcase and sharing
   travel.js         Galaxy cards and shared planet links
   spotHint.js       Unfinished spot selection and the directional sparkle trail
   planet.js         Icosphere terrain, biome layout, spots, slime painting, prop layers

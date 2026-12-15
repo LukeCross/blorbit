@@ -141,7 +141,13 @@ export class Blob {
     this.eyes = buildEyes(!!skin.eyeLift);
     this.roller.add(this.eyes);
     this.pop = 1;
-    this.syVel -= 6;
+    this.syVel = -6;
+  }
+
+  // Face the camera while paused without changing the roll we resume from.
+  previewSkin(open) {
+    if (open) this.roller.rotation.set(1, Math.PI, 0);
+    else this.roller.rotation.set(this.rollAngle, 0, 0);
   }
 
   placeAt(dir, forward) {

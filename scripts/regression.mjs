@@ -79,11 +79,38 @@ try {
   await page.setViewport({ width: 390, height: 900 });
   console.log('Title cards fit desktop, tablet and phone widths');
   await play();
-  await page.waitForFunction(() => document.querySelector('#skins [data-id="classic"] img')?.naturalWidth > 0);
-  for (const width of [320, 375, 390]) {
-    await page.setViewport({ width, height: 844 });
+  await page.waitForFunction(() => document.querySelector('#skins-btn img')?.naturalWidth > 0);
+  assert.ok(await page.evaluate(() => {
+    const icon = document.getElementById('skins-btn');
+    const button = icon.getBoundingClientRect();
+    return !icon.textContent.trim() && button.width === button.height && button.width <= 48 &&
+      innerWidth - button.right < 24 && innerHeight - button.bottom < 24 &&
+      !document.getElementById('skin-menu').offsetWidth;
+  }), 'Only the small Skins button appears in the bottom right');
+  await page.click('#skins-btn');
+  assert.equal(await page.$$eval('#skin-grid button:enabled', (buttons) => buttons.map((b) => b.dataset.id).join()), 'classic');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.$eval('#skins-btn', (b) => b.getAttribute('aria-expanded')), 'false');
+  for (const [width, height] of [[320, 844], [375, 844], [568, 320], [720, 900], [721, 390], [390, 844]]) {
+    await page.setViewport({ width, height });
     assert.ok(await page.evaluate(() => document.getElementById('hud-left').getBoundingClientRect().right <
       document.getElementById('hud-right').getBoundingClientRect().left), `Corner controls fit at ${width}px`);
+    assert.ok(await page.evaluate(() => {
+      const name = document.getElementById('planet-name');
+      const original = name.textContent;
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      name.textContent = 'Riix';
+      const card = box('#hud-top');
+      const heading = box('.planet-id').width + 10 + box('#new-planet').width;
+      const content = Math.max(heading, box('.spot-row').width);
+      const snug = Math.abs(card.width - content - 28) < 1 && Math.abs(card.left + card.right - innerWidth) < 1;
+      name.textContent = 'Bramwumonia Prime';
+      const wide = box('#hud-top');
+      const clear = wide.top >= box('#hud-right').bottom ||
+        (wide.left > box('#hud-left').right && wide.right < box('#hud-right').left);
+      name.textContent = original;
+      return snug && clear && wide.left >= 10;
+    }), `Planet card fits its contents and clears corner controls at ${width}×${height}`);
   }
   const spot = await page.evaluate(() => {
     const b = window.blorbit;
@@ -181,6 +208,61 @@ try {
   await load();
   assert.deepEqual(await page.evaluate(() => [window.blorbit.save.restored, window.blorbit.save.motion, window.blorbit.save.unlocked.length]), [1, 'on', 5]);
   console.log('Confirmed replacement, panels, motion, immediate unlocks and finale rewards passed');
+
+  const { companion, avatar, unlocked } = await page.evaluate(() => window.blorbit.save);
+  const skin = unlocked.find((id) => id !== 'classic' && id !== companion);
+  await page.click('#profile-btn');
+  assert.deepEqual(await page.$$eval('.profile-choice h3', (headings) => headings.map((h) => h.textContent)), ['Skin', 'Companion', 'Avatar']);
+  await page.click('#skin-toggle');
+  assert.equal(await page.$$eval('#skin-picker button', (buttons) => buttons.length), unlocked.length);
+  await page.click(`#skin-picker [data-id="${skin}"]`);
+  assert.equal(await page.$eval('#skin-toggle', (b) => b.getAttribute('aria-expanded')), 'false');
+  const equipped = () => page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('blorbit-save-v1'));
+    return [window.blorbit.blob.skinId, saved.equipped, saved.companion, saved.avatar];
+  });
+  assert.deepEqual(await equipped(), [skin, skin, companion, avatar]);
+  await page.click('#profile-close');
+  await play();
+  await page.waitForSelector('#skins-btn', { visible: true });
+  await page.click('#skins-btn');
+  assert.equal(await page.$eval('#skin-grid [aria-pressed="true"]', (b) => b.dataset.id), skin);
+  assert.equal(await page.$eval('#world-rings', (el) => el.offsetWidth), 0);
+  await page.click('#skin-grid [data-id="classic"] img');
+  assert.deepEqual(await equipped(), ['classic', 'classic', companion, avatar]);
+  assert.ok(await page.$('#skins-btn img'));
+  await page.click(`#skin-grid [data-id="${skin}"]`);
+  assert.deepEqual(await equipped(), [skin, skin, companion, avatar]);
+  assert.ok(await page.evaluate(() => {
+    const selected = document.querySelector('#skin-grid .active');
+    return selected === document.activeElement && selected.offsetWidth > 0 &&
+      document.getElementById('skins-btn').textContent === selected.querySelector('span').textContent;
+  }), 'Trying another skin updates the icon and keeps focus in the grid');
+  await page.keyboard.press('-');
+  assert.equal(await page.$eval('#skins-btn', (b) => b.getAttribute('aria-expanded')), 'true');
+  assert.deepEqual(await equipped(), ['classic', 'classic', companion, avatar]);
+  await page.click('#profile-btn');
+  assert.equal(await page.$eval('#skin-menu', (el) => el.offsetWidth), 0);
+  assert.ok(await page.$eval('#world-rings', (el) => el.offsetWidth));
+  assert.equal(await page.$eval('#skin-picker .active', (b) => b.dataset.id), 'classic');
+  await page.click('#profile-close');
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+    await page.setViewport({ width, height });
+    assert.ok(await page.evaluate(() => {
+      const b = window.blorbit;
+      b.rollFind('meadow', b.blob.p);
+      b.rollFind('pond', b.blob.p);
+      b.addXp(b.save, 150);
+      const [latest, older] = [...document.querySelectorAll('#finds .find')].map((el) => el.getBoundingClientRect());
+      const skin = document.getElementById('skins-btn').getBoundingClientRect();
+      const xp = document.getElementById('xp-gain').getBoundingClientRect();
+      return latest.bottom === skin.bottom && latest.right < skin.left && older.bottom < latest.top &&
+        xp.height <= 32 && xp.left > latest.right && xp.right === skin.right && skin.top - xp.bottom === 8;
+    }), `Find cards align with the skin button and XP sits just above it at ${width}×${height}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `/tmp/blorbit-finds-${width}.png` });
+  }
+  assert.deepEqual(errors, []);
+  console.log('Skins button and Profile share the equipped skin independently of companion and avatar');
 } finally {
   await browser?.close();
   await server.close();

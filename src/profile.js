@@ -6,7 +6,7 @@ import { levelInfo, levelTitle } from './xp.js';
 import { galaxyTabs, renderKeepingTabs } from './shop.js';
 import { blobName } from './names.js';
 
-export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel, selectCompanion }) {
+export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel, equip, selectCompanion }) {
   function showAvatar(el) {
     el.innerHTML = save.avatar ? skinIcon(save.avatar) : '';
     el.classList.toggle('empty', !save.avatar);
@@ -24,24 +24,23 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
     $('profile').classList.add('hidden');
     $('share-box').classList.add('hidden');
     pickSlot = null;
-    showPicker('companion', false);
-    showPicker('avatar', false);
+    for (const kind of pickers) showPicker(kind, false);
   }
 
   function showPicker(kind, open) {
     $(`${kind}-picker`).classList.toggle('hidden', !open);
     $(`${kind}-toggle`).setAttribute('aria-expanded', open);
   }
-  function renderPicker(kind, choices) {
-    const id = save[kind];
+  function renderPicker(kind, id, choices) {
     const label = (key) => SKINS[key].name.replace(/ Blob$/, '');
     $(`${kind}-toggle`).innerHTML = id ? `${skinIcon(id)} ${label(id)}` : 'Choose';
-    $(`${kind}-picker`).innerHTML = [null, ...choices].map((key) => {
+    $(`${kind}-picker`).innerHTML = choices.map((key) => {
       const name = key ? label(key) : 'None';
       return `<button class="${key ? '' : 'none'} ${key === id ? 'active' : ''}" data-id="${key || ''}" aria-pressed="${key === id}" title="${name}" aria-label="${name}">${key ? skinIcon(key) : name}</button>`;
     }).join('');
   }
-  for (const kind of ['companion', 'avatar']) {
+  const pickers = ['skin', 'companion', 'avatar'];
+  for (const kind of pickers) {
     const toggle = $(`${kind}-toggle`);
     const picker = $(`${kind}-picker`);
     toggle.addEventListener('click', () => showPicker(kind, picker.classList.contains('hidden')));
@@ -50,7 +49,9 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
       if (!button) return;
       const id = button.dataset.id || null;
       if (id && !save.unlocked.includes(id)) return;
-      if (kind === 'companion') {
+      if (kind === 'skin') {
+        equip(id);
+      } else if (kind === 'companion') {
         selectCompanion(id);
       } else {
         save.avatar = id;
@@ -58,17 +59,21 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
         showAvatar($('profile-avatar'));
         refreshProfileBadge();
       }
-      renderChoices(unlockedCreatures());
+      if (kind !== 'skin') renderChoices(unlockedCreatures());
       showPicker(kind, false);
       toggle.focus({ preventScroll: true });
     });
   }
 
   const unlockedCreatures = () => CREATURE_IDS.filter((id) => save.unlocked.includes(id));
+  function renderSkin(mine = unlockedCreatures()) {
+    renderPicker('skin', save.equipped, ['classic', ...mine]);
+  }
   function renderChoices(mine) {
     const id = save.companion;
-    renderPicker('companion', mine);
-    renderPicker('avatar', ['classic', ...mine]);
+    renderSkin(mine);
+    renderPicker('companion', id, [null, ...mine]);
+    renderPicker('avatar', save.avatar, [null, 'classic', ...mine]);
     $('companion-toggle').classList.toggle('hidden', !mine.length);
     $('companion-note').textContent = !mine.length ? 'The first creature you wake will join you on your travels.'
       : id ? 'Your friend leads the way when you use Find spot. Tap their name to switch or choose None.'
@@ -220,5 +225,5 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
   });
   refreshProfileBadge();
 
-  return { closeProfile, renderProfile };
+  return { closeProfile, renderProfile, renderSkin };
 }

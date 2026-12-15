@@ -49,7 +49,7 @@ quality.tier = save.quality === 'auto' ? detectTier() : save.quality;
 let resetting = false; // once a reset starts, nothing may write the old progress back
 const persist = () => !resetting && localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 initMotion(save, persist);
-// The skin bar shows Classic, this galaxy's creatures (locked ones too), then any skins you've
+// The skin picker shows Classic, this galaxy's creatures (locked ones too), then any skins you've
 // unlocked in other galaxies. '-' wears Classic Goo; 1-9 then 0 wear this galaxy's creatures.
 const hereCreatures = () => creaturesOf(planet?.galaxy ?? save.galaxy);
 const skinOrder = () => ['classic', ...hereCreatures(), ...CREATURE_IDS.filter((c) => !hereCreatures().includes(c) && save.unlocked.includes(c))];
@@ -224,28 +224,53 @@ function buildRegionUI() {
   });
 }
 
-function buildSkinBar() {
-  $('skins').innerHTML = skinOrder()
-    .filter((id) => SKINS[id])
-    .map((id) => {
-      const unlocked = save.unlocked.includes(id);
-      const s = SKINS[id];
-      const key = skinKey(id);
-      return `<button class="skin ${unlocked ? '' : 'locked'} ${blob.skinId === id ? 'active' : ''}" data-id="${id}"
-        title="${unlocked ? `${s.name}${key ? ` (press ${key})` : ''}` : 'Wake this creature to unlock'}">${unlocked ? skinIcon(id) : '🔒'}${key ? `<i class="key">${key}</i>` : ''}</button>`;
-    })
-    .join('');
-  $('skins').querySelectorAll('.skin').forEach((b) => b.addEventListener('click', () => equip(b.dataset.id)));
-  $('skins').querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+function updateSkinSelection() {
+  const current = SKINS[blob.skinId].name;
+  $('skins-btn').innerHTML = skinIcon(blob.skinId);
+  $('skins-btn').setAttribute('aria-label', `Change skin, wearing ${current}`);
+  $('skin-name').textContent = current;
+  for (const button of $('skin-grid').children) {
+    const active = button.dataset.id === blob.skinId;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active);
+  }
 }
 
-// a vertical mouse wheel scrolls the skin bar sideways
-$('skins').addEventListener('wheel', (e) => {
-  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-  $('skins').scrollLeft += e.deltaY;
-  e.preventDefault();
-}, { passive: false });
+function buildSkinBar() {
+  $('skin-grid').innerHTML = skinOrder().map((id) => {
+    const unlocked = save.unlocked.includes(id);
+    const key = skinKey(id);
+    const title = unlocked ? SKINS[id].name + (key ? ` (press ${key})` : '') : `Wake ${cap(id)} to unlock`;
+    return `<button class="skin ${unlocked ? '' : 'locked'}" data-id="${id}" ${unlocked ? '' : 'disabled'}
+      title="${title}" aria-label="${title}"><span>${skinIcon(id)}</span>${unlocked && key ? `<i class="key">${key}</i>` : ''}</button>`;
+  }).join('');
+  updateSkinSelection();
+}
 
+function showSkins(open, restoreFocus = true) {
+  blob.previewSkin(open);
+  $('world-rings').classList.toggle('hidden', open);
+  $('skin-menu').classList.toggle('hidden', !open);
+  $('skins-btn').setAttribute('aria-expanded', open);
+  if (open) {
+    $('skins-btn').classList.remove('fresh');
+    $('skin-grid').querySelector('.active')?.focus();
+  } else if (restoreFocus) {
+    $('skins-btn').focus({ preventScroll: true });
+  }
+}
+$('skins-btn').addEventListener('click', () => showSkins($('skin-menu').classList.contains('hidden')));
+$('skin-grid').addEventListener('click', (e) => {
+  const button = e.target.closest('button:enabled');
+  if (button) equip(button.dataset.id);
+});
+for (const event of ['pointerdown', 'focusin']) {
+  document.addEventListener(event, (e) => {
+    if (!$('skin-menu').classList.contains('hidden') && !$('skins').contains(e.target)) showSkins(false, false);
+  });
+}
+
+let pendingSkinBurst = false;
 function equip(id) {
   if (!id || !save.unlocked.includes(id) || id === blob.skinId) return;
   blob.setSkin(id);
@@ -254,9 +279,9 @@ function equip(id) {
   planet.setSlimeColor(SKINS[id].slime);
   persist();
   sound.skinSwap();
-  const c = new THREE.Color(SKINS[id].slime);
-  particles.burst(blob.position, blob.p, [c, new THREE.Color(0xffffff)], 50, 5, 0.4, 1);
-  buildSkinBar();
+  pendingSkinBurst = true;
+  updateSkinSelection();
+  if (!$('profile').classList.contains('hidden')) renderSkin();
 }
 
 let toastTimer = 0;
@@ -367,6 +392,13 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.target instanceof HTMLInputElement) return; // arrow keys belong to a focused slider, not the blob
+  const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+  const classic = e.code === 'Minus' || e.code === 'NumpadSubtract';
+  if (!$('skin-menu').classList.contains('hidden') &&
+      (KEYMAP[e.code] || ['Escape', 'KeyB', 'KeyP', 'KeyG', 'KeyN', 'KeyF'].includes(e.code))) {
+    showSkins(false);
+    if (e.code === 'Escape') return;
+  }
   if (KEYMAP[e.code]) {
     keys[KEYMAP[e.code]] = true;
     e.preventDefault();
@@ -378,9 +410,10 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyP') shop.toggle();
   if (e.code === 'KeyN') $('new-planet').click();
   if (e.code === 'Escape') { if (state === 'guide') closeGuide(); shop.closeOffer(); shop.close(); $('book').classList.add('hidden'); $('galaxies').classList.add('hidden'); closeSettings(); closeProfile(); }
-  if (e.code === 'Minus' || e.code === 'NumpadSubtract') equip('classic');
-  const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code);
-  if (digit) equip(hereCreatures()[(Number(digit[1]) + 9) % 10]);
+  if (classic || digit) {
+    equip(classic ? 'classic' : hereCreatures()[(Number(digit[1]) + 9) % 10]);
+    if (!$('skin-menu').classList.contains('hidden')) $('skin-grid').querySelector('.active')?.focus();
+  }
   if (e.code === 'KeyG') toggleGalaxies();
 });
 function toggleMute() {
@@ -606,6 +639,7 @@ function enterGalaxy(g) {
 function backToMenu() {
   if (state === 'title' || warping) return;
   savePlanet();
+  showSkins(false, false);
   shop.close();
   closeSettings();
   closeProfile();
@@ -1029,7 +1063,7 @@ $('reset-yes').addEventListener('click', () => {
 // ---------------------------------------------------------------- profile
 
 const currentGalaxy = () => planet?.galaxy ?? save.galaxy;
-const { closeProfile, renderProfile } = initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel, selectCompanion });
+const { closeProfile, renderProfile, renderSkin } = initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel, equip, selectCompanion });
 
 // ---------------------------------------------------------------- shop
 
@@ -1100,9 +1134,12 @@ function completeRegion(i, delay = 0) {
     const skin = SKINS[r.id];
     if (unlocked) {
       sound.unlock();
+      $('skins-btn').classList.remove('fresh');
+      void $('skins-btn').offsetWidth;
+      $('skins-btn').classList.add('fresh');
       $('skins').querySelector(`[data-id="${r.id}"]`)?.classList.add('fresh');
       const note = save.companion === r.id ? 'Your first companion! Change friends in Profile.'
-        : coarse.matches ? 'Wear their skin below or choose them as your companion in Profile.'
+        : coarse.matches ? 'Tap your skin icon in the bottom right to try them on.'
         : `Press ${skinKey(r.id)} to wear this skin or choose a companion in Profile.`;
       toast(`${skin.emoji} ${r.biome.name} restored!<small>${cap(r.id)} woke up. ${note}</small>`);
     } else {
@@ -1199,6 +1236,11 @@ function updatePlay(dt) {
   sleeping.length = 0;
   for (const c of creatures) if (c.state === 'sleeping') sleeping.push(c.dir);
   blob.update(dt, steer, throttle, gameTime, planet, sleeping);
+  // Several changes while paused should give just one burst when play resumes.
+  if (pendingSkinBurst) {
+    particles.burst(blob.position, blob.p, [new THREE.Color(SKINS[blob.skinId].slime), WHITE], 50, 5, 0.4, 1);
+    pendingSkinBurst = false;
+  }
   if (state === 'title') return;
 
   const fresh = planet.paint(blob.p, BRUSH);
@@ -1305,7 +1347,7 @@ const rig = createCameraRig(camera, blob, sun, sky);
 let last = performance.now();
 let nextFrame = last;
 let wasPaused = false;
-const pausePanels = ['galaxies', 'book', 'settings', 'profile'].map($);
+const pausePanels = ['galaxies', 'book', 'settings', 'profile', 'skin-menu'].map($);
 
 const isPaused = () => shop.isOpen() || pausePanels.some((el) => !el.classList.contains('hidden'));
 
