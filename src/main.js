@@ -15,7 +15,7 @@ import { Companion } from './companion.js';
 import { Creature } from './creature.js';
 import { Particles } from './particles.js';
 import { Sound } from './audio.js';
-import { SKINS, CREATURE_IDS } from './skins.js';
+import { SKINS, CREATURE_IDS, skinIcon } from './skins.js';
 import { GALAXIES, GALAXY_IDS, creaturesOf, isGalaxyUnlocked, unlockProgress, checkSkins, galaxyOfBiome } from './galaxies.js';
 import { Critters } from './critters.js';
 import { Stardust } from './stardust.js';
@@ -232,7 +232,7 @@ function buildSkinBar() {
       const s = SKINS[id];
       const key = skinKey(id);
       return `<button class="skin ${unlocked ? '' : 'locked'} ${blob.skinId === id ? 'active' : ''}" data-id="${id}"
-        title="${unlocked ? `${s.name}${key ? ` (press ${key})` : ''}` : 'Wake this creature to unlock'}">${unlocked ? s.emoji : '🔒'}${key ? `<i class="key">${key}</i>` : ''}</button>`;
+        title="${unlocked ? `${s.name}${key ? ` (press ${key})` : ''}` : 'Wake this creature to unlock'}">${unlocked ? skinIcon(id) : '🔒'}${key ? `<i class="key">${key}</i>` : ''}</button>`;
     })
     .join('');
   $('skins').querySelectorAll('.skin').forEach((b) => b.addEventListener('click', () => equip(b.dataset.id)));

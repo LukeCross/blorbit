@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="./src/emoji.css" />
     <script type="module">import { fixEmojiFont } from './src/emojifont.js'; fixEmojiFont();</script>
     <style>
-      :root { --ink: #3d3560; --ink-soft: rgba(61, 53, 96, 0.8); }
+      :root { --ink: #34215f; --ink-soft: #59497b; }
       * { box-sizing: border-box; }
       body {
         margin: 0; color: var(--ink); font: 16px/1.65 'Blorbit Emoji', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -45,10 +45,11 @@
       .hero { display: block; width: 100%; height: auto; border-radius: 20px; margin: 18px 0 6px; box-shadow: 0 10px 30px rgba(120, 100, 220, 0.2); }
       .play {
         display: inline-block; margin: 14px 0 4px; padding: 12px 26px; border-radius: 99px; text-decoration: none; font-size: 18px; color: var(--ink);
-        background: linear-gradient(135deg, #a8f0d8, #cdbcff); box-shadow: 0 8px 22px rgba(120, 100, 220, 0.3);
+        background: linear-gradient(#bdffef, #67efcf 45%, #42d9be 88%, #82f2db); border: 2px solid #604297;
+        box-shadow: inset 0 2px 0 #ffffffc9, 0 3px 0 #513780, 0 5px 10px #39236425;
       }
       .galaxies { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
-      .galaxy { background: #f7f2ff; border-radius: 18px; padding: 14px 16px; }
+      .galaxy { background: #f4efff; border: 2px solid white; box-shadow: 0 2px 0 #dacdf0; border-radius: 18px; padding: 14px 16px; }
       .galaxy h3 { margin-top: 0; }
       .galaxy ul { padding-left: 18px; margin: 6px 0 0; font-size: 15px; }
       .galaxy p { margin: 4px 0; font-size: 14px; }
@@ -170,7 +171,7 @@
         </table>
         <p>In Settings, choose <b>Show guide</b> to replay the quick guide or <b>About Blorbit</b> to return to this page.</p>
         <p><b>Graphics and motion.</b> Auto adjusts the 3D resolution as you play. Choose Smooth or Pretty for a fixed resolution. Reduce motion follows your device setting by default. Turn it on for a calmer camera, fewer effects and a still title logo. Settings also lets you adjust turning sensitivity, master volume and colorblind mode.</p>
-        <p><b>Collection and Shop.</b> Both buttons work on the title screen, so you can open a pack before picking a planet. The shop button shows your stardust.</p>
+        <p><b>Collection and Shop.</b> Both buttons work on the title screen, so you can open a pack before picking a planet. The gold Shop button shows your stardust. In Collection, a question mark means you still have that find to discover.</p>
         <p><b>Profile.</b> Tap your avatar beside Settings to see your level and galaxy stats. Tap the button in Avatar or Companion to see your choices. Pick <b>None</b> to clear either one. You can also re-roll your name and show off three favourite finds. Choose Share to copy a message with your stats and a link to the game.</p>
         <p><b>Moving to another device?</b> In Settings, choose Export profile, then use Import profile on the new device. This replaces progress there with your profile and saved planets. Temporary visits stay in the original tab.</p>
 

@@ -100,7 +100,7 @@ The first creature you wake joins you automatically. If you've already woken cre
 Your companion follows your trail around bends, even when you roll backwards. Bunnies hop, moths flutter and ghosts float. Stop for a moment and your companion may investigate something growing nearby. Stay still longer and they'll curl up for a nap. They celebrate when you clear a spot or put on their matching skin. Tap **Find spot** to have them lead the way beside the arrow. They never need feeding and leave the painting and collecting to you.
 
 ### Skins
-You start as the classic water blob. Each creature you wake becomes a skin with its own body colour and accessories: ears, shells, spines, antennae and more. All the features tumble with the blob as it rolls.
+You start as the classic water blob. Tap the mint blob face at the start of the skin strip to switch back to Classic Goo. Each creature you wake becomes a skin with its own body colour and accessories: ears, shells, spines, antennae and more. All the features tumble with the blob as it rolls.
 
 ---
 
@@ -130,7 +130,7 @@ Pick a galaxy on the title screen to start, or press `Enter` to jump back into t
 - Swipe the skin strip at the bottom to browse and equip skins.
 
 ### Settings
-- **Reduce motion** follows your device by default (*System*). Choose *On* or *Off* to override it. It stops camera shake, zoom kicks, brief slowdowns, flashes, swaying plants and UI animations, and reduces particle bursts. The letters on the title screen stay still and the blob in the “o” stops blinking.
+- **Reduce motion** follows your device by default (*System*). Choose *On* or *Off* to override it. It stops camera shake, zoom kicks, brief slowdowns, flashes, swaying plants and UI animations, and reduces particle bursts. The letters on the title screen stay still and the blob in the “o” stops blinking. Galaxy cards no longer tilt on hover, buttons stay still and progress bars update instantly.
 - **Graphics:** *Auto* (default), *Smooth* or *Pretty*. See [Performance](#performance) below.
 - **Touch controls** (touch devices only): *Tap sides* or *Joystick*.
 - **How to play:** Choose *Show guide* to replay the first-time guide or *About Blorbit* to open the full instructions in a new tab.

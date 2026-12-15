@@ -37,7 +37,7 @@ export function galaxyCards(mode, { save, here, ads, hasSavedPlanet, visiting })
     // locked: a plain card (it can't be a button, since it holds one) with an optional video unlock
     const video = ads.enabled && ads.supported ? `<button class="unlock-video" data-unlock="${g}">🎬 Watch a video to unlock</button>` : '';
     return `<div class="galaxy-card locked" data-g="${g}" role="group" aria-label="${def.name} (locked)" ${style}>
-      <span class="badge locked">LOCKED</span><span class="padlock" aria-hidden="true">🔒</span>${inner}${video}</div>`;
+      <span class="badge locked">LOCKED</span>${inner}${video}</div>`;
   }).join('');
 }
 

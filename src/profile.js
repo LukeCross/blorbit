@@ -1,4 +1,4 @@
-import { SKINS, CREATURE_IDS } from './skins.js';
+import { SKINS, CREATURE_IDS, skinIcon } from './skins.js';
 import { BIOMES } from './biomes.js';
 import { GALAXIES, GALAXY_IDS, wokenIn, isGalaxyUnlocked, galaxyOfBiome } from './galaxies.js';
 import { RARITY, TIERS as RARITY_TIERS, TOTAL_FINDS, foundCount, foundIn, totalFindsIn, rarityCounts, cardsCollected, FIND_INDEX, cleanShowcase, rarestFinds, masteredCount } from './collection.js';
@@ -7,9 +7,8 @@ import { galaxyTabs, renderKeepingTabs } from './shop.js';
 import { blobName } from './names.js';
 
 export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel, selectCompanion }) {
-  const avatarHtml = () => (save.avatar ? SKINS[save.avatar].emoji : '');
   function showAvatar(el) {
-    el.textContent = avatarHtml();
+    el.innerHTML = save.avatar ? skinIcon(save.avatar) : '';
     el.classList.toggle('empty', !save.avatar);
     el.title = save.avatar ? SKINS[save.avatar].name : 'No avatar yet';
   }
@@ -36,10 +35,10 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
   function renderPicker(kind, choices) {
     const id = save[kind];
     const label = (key) => SKINS[key].name.replace(/ Blob$/, '');
-    $(`${kind}-toggle`).textContent = id ? `${SKINS[id].emoji} ${label(id)}` : 'Choose';
+    $(`${kind}-toggle`).innerHTML = id ? `${skinIcon(id)} ${label(id)}` : 'Choose';
     $(`${kind}-picker`).innerHTML = [null, ...choices].map((key) => {
       const name = key ? label(key) : 'None';
-      return `<button class="${key ? '' : 'none'} ${key === id ? 'active' : ''}" data-id="${key || ''}" aria-pressed="${key === id}" title="${name}" aria-label="${name}">${key ? SKINS[key].emoji : name}</button>`;
+      return `<button class="${key ? '' : 'none'} ${key === id ? 'active' : ''}" data-id="${key || ''}" aria-pressed="${key === id}" title="${name}" aria-label="${name}">${key ? skinIcon(key) : name}</button>`;
     }).join('');
   }
   for (const kind of ['companion', 'avatar']) {

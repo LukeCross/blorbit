@@ -6,6 +6,11 @@ import { matte, shiny } from './quality.js';
 // both the sleeping creature and the blob, so they read as a matching pair.
 // Everything is modelled in unit-sphere space: body radius 1, +y up, +z forward.
 
+// Keep the droplet emoji for plain-text shares.
+export function skinIcon(id) {
+  return id === 'classic' ? '<img class="classic-goo" src="./favicon.svg" alt="Classic Goo" draggable="false">' : SKINS[id].emoji;
+}
+
 export const SKINS = {
   classic: { name: 'Classic Goo', emoji: '💧', body: 0x6ff2c6, slime: 0x8dffd6 },
   fox: { name: 'Fox Blob', emoji: '🦊', body: 0xff9447, slime: 0xffc078 },

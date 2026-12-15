@@ -47,13 +47,29 @@ try {
   await page.waitForFunction(() => document.body.classList.contains('reduce-motion'));
   assert.deepEqual(await logoMotion(), []);
   console.log('Title wobble and blink follow live motion preferences');
-  for (const width of [1920, 1440, 1024, 820, 390]) {
+  for (const width of [1920, 1440, 1024, 820, 390, 320]) {
     await page.setViewport({ width, height: 900 });
     assert.ok(await page.evaluate(() => {
       const cards = [...document.querySelectorAll('#title-galaxies .galaxy-card')];
-      return cards.length === 8 && cards.every((c) => c.offsetWidth && c.scrollWidth <= c.clientWidth + 1);
+      return cards.length === 8 && cards.every((c) => c.offsetWidth && c.scrollWidth <= c.clientWidth + 1 &&
+        (innerWidth <= 720 || c.offsetTop === cards[0].offsetTop));
     }), `Galaxy cards at ${width}px`);
   }
+  assert.ok(await page.evaluate(() => {
+    document.getElementById('shop-btn').click();
+    const prices = [...document.querySelectorAll('#shop .buy')];
+    const fit = prices.length && prices.every((b) => b.clientWidth && b.scrollWidth <= b.clientWidth + 1);
+    window.blorbit.shop.close();
+    return fit;
+  }), 'Pack prices fit on a narrow phone');
+  await page.setViewport({ width: 1440, height: 650 });
+  assert.ok(await page.evaluate(() => {
+    const panel = document.querySelector('.title-card');
+    panel.scrollTop = panel.scrollHeight;
+    const reachable = document.querySelector('.title-links').getBoundingClientRect().bottom <= innerHeight;
+    panel.scrollTop = 0;
+    return reachable;
+  }), 'Title links reachable in a short desktop window');
   await page.setViewport({ width: 721, height: 580 });
   assert.ok(await page.evaluate(() => {
     const box = (selector) => document.querySelector(selector).getBoundingClientRect();
@@ -63,6 +79,12 @@ try {
   await page.setViewport({ width: 390, height: 900 });
   console.log('Title cards fit desktop, tablet and phone widths');
   await play();
+  await page.waitForFunction(() => document.querySelector('#skins [data-id="classic"] img')?.naturalWidth > 0);
+  for (const width of [320, 375, 390]) {
+    await page.setViewport({ width, height: 844 });
+    assert.ok(await page.evaluate(() => document.getElementById('hud-left').getBoundingClientRect().right <
+      document.getElementById('hud-right').getBoundingClientRect().left), `Corner controls fit at ${width}px`);
+  }
   const spot = await page.evaluate(() => {
     const b = window.blorbit;
     b.completePatch(0);
@@ -126,6 +148,10 @@ try {
     click('profile-close');
     click('book-btn');
     const book = document.querySelectorAll('#book .galaxy-tabs button').length;
+    document.body.classList.add('cb');
+    const missing = document.querySelector('#book .slot.locked.l');
+    const marked = missing.textContent === '?' && getComputedStyle(missing, '::before').content.includes('★');
+    document.body.classList.remove('cb');
     click('book-close');
     click('shop-btn');
     const shop = document.querySelectorAll('#shop .galaxy-tabs button').length;
@@ -136,8 +162,8 @@ try {
     const off = reduced();
     document.querySelector('[data-motion="on"]').click();
     click('settings-close');
-    return [initial, off, reduced(), book, shop];
-  }), [true, false, true, 8, 8]);
+    return [initial, off, reduced(), book, shop, marked];
+  }), [true, false, true, 8, 8, true]);
   if (process.env.SHOTS) {
     await page.evaluate(() => document.getElementById('settings-btn').click());
     await page.screenshot({ path: '/tmp/blorbit-motion.png' });

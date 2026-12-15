@@ -25,7 +25,7 @@ export function initBook({ $, save, currentGalaxy, shop }) {
         const n = save.finds[`${b}:${name}`];
         const r = rankInfo(rarity, n);
         const title = n ? `${name} (${RARITY[rarity]}): ${r.name}, ${r.text}` : `??? (${RARITY[rarity]})`;
-        return `<div class="slot ${rarity} ${n ? '' : 'locked'}${r.rank === RANKS.length ? ' mastered' : ''}" data-key="${b}:${name}" title="${title}">${n ? `${emoji}<i class="rank-bar" style="background:linear-gradient(90deg, ${rankStops(rarity, n, 100, 6, '%')})"></i>` : '❔'}</div>`;
+        return `<div class="slot ${rarity} ${n ? '' : 'locked'}${r.rank === RANKS.length ? ' mastered' : ''}" data-key="${b}:${name}" title="${title}">${n ? `${emoji}<i class="rank-bar" style="background:linear-gradient(90deg, ${rankStops(rarity, n, 100, 6, '%')})"></i>` : '?'}</div>`;
       }).join('');
       const found = def.finds.filter(([, name]) => save.finds[`${b}:${name}`]).length;
       return `<div class="book-row"><div class="book-head"><span class="${woke ? '' : 'dim'}">${woke ? SKINS[def.creature].emoji : '❔'}</span><b>${def.name}</b><em>${found}/${def.finds.length}</em></div><div class="slots">${items}</div></div>`;
