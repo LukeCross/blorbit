@@ -248,7 +248,6 @@ function buildSkinBar() {
 }
 
 function showSkins(open, restoreFocus = true) {
-  blob.previewSkin(open);
   $('world-rings').classList.toggle('hidden', open);
   $('skin-menu').classList.toggle('hidden', !open);
   $('skins-btn').setAttribute('aria-expanded', open);
@@ -1368,6 +1367,7 @@ const rig = createCameraRig(camera, blob, sun, sky);
     loadGalaxyPlanet(save.galaxy);
   }
 }
+const frameInterval = 1000 / 60;
 let last = performance.now();
 let nextFrame = last;
 let wasPaused = false;
@@ -1382,9 +1382,8 @@ function frame(nowMs) {
   if (!changed && nowMs + 0.5 < nextFrame) return;
   // Carry the fractional refresh over on 90/144 Hz screens. Drop missed
   // deadlines after a stall and resume immediately when a panel closes.
-  const interval = 1000 / (paused ? 12 : 60);
-  if (changed || nowMs - nextFrame >= interval) nextFrame = nowMs;
-  nextFrame += interval;
+  if (changed || nowMs - nextFrame >= frameInterval) nextFrame = nowMs;
+  nextFrame += frameInterval;
   const elapsed = nowMs - last;
   const realDt = Math.min(elapsed / 1000, changed ? 1 / 60 : 1 / 20);
   last = nowMs;

@@ -144,12 +144,6 @@ export class Blob {
     this.syVel = -6;
   }
 
-  // Face the camera while paused without changing the roll we resume from.
-  previewSkin(open) {
-    if (open) this.roller.rotation.set(1, Math.PI, 0);
-    else this.roller.rotation.set(this.rollAngle, 0, 0);
-  }
-
   placeAt(dir, forward) {
     this.p.copy(dir).normalize();
     this.f.copy(forward).projectOnPlane(this.p).normalize();

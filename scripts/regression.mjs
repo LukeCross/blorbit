@@ -237,7 +237,13 @@ try {
   await page.click('#profile-close');
   await play();
   await page.waitForSelector('#skins-btn', { visible: true });
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => window.blorbit.blob.rollAngle > 0.1);
   await page.click('#skins-btn');
+  await page.keyboard.up('w');
+  const roll = await page.evaluate(() => window.blorbit.blob.rollAngle);
+  const rotation = () => page.evaluate(() => window.blorbit.blob.roller.rotation.toArray().slice(0, 3));
+  assert.deepEqual(await rotation(), [roll, 0, 0], 'Opening the skin picker preserves the roll');
   assert.equal(await page.$eval('#skin-grid [aria-pressed="true"]', (b) => b.dataset.id), skin);
   assert.equal(await page.$eval('#world-rings', (el) => el.offsetWidth), 0);
   await page.click('#skin-grid [data-id="classic"] img');
@@ -252,6 +258,7 @@ try {
   }), 'Trying another skin updates the icon and keeps focus in the grid');
   await page.keyboard.press('-');
   assert.equal(await page.$eval('#skins-btn', (b) => b.getAttribute('aria-expanded')), 'true');
+  assert.deepEqual(await rotation(), [roll, 0, 0], 'Changing skins keeps the blob paused in place');
   assert.deepEqual(await equipped(), ['classic', 'classic', companion, avatar]);
   await page.click('#profile-btn');
   assert.equal(await page.$eval('#skin-menu', (el) => el.offsetWidth), 0);
