@@ -30,6 +30,7 @@ import { fixEmojiFont } from './emojifont.js';
 import { initMotion, reducedMotion } from './motion.js';
 import { initBook } from './book.js';
 import { createCameraRig } from './camera.js';
+import { createSpotHint } from './spotHint.js';
 import { initInput } from './input.js';
 import { initProfile } from './profile.js';
 import { rewardSpot, rewardRegion } from './progression.js';
@@ -158,6 +159,7 @@ const CIRC = 2 * Math.PI * 16;
 const CIRC_W = 2 * Math.PI * 23;
 
 function newPlanet(seed = timeSeed(), galaxy = save.galaxy) {
+  spotHint.clear();
   planet?.dispose();
   critters?.dispose();
   stardust?.dispose();
@@ -334,6 +336,11 @@ function setBiome(r) {
 
 // ---------------------------------------------------------------- input
 
+const spotHint = createSpotHint($('spot-hint'), $('find-spot'), blob, camera);
+$('find-spot').addEventListener('click', () => {
+  if (state === 'play' && !warping && !isPaused()) spotHint.show(planet);
+});
+
 const { keys, held, readInput, KEYMAP } = initInput({ $, renderer, tapSteer, save });
 
 window.addEventListener('keydown', (e) => {
@@ -352,6 +359,7 @@ window.addEventListener('keydown', (e) => {
     keys[KEYMAP[e.code]] = true;
     e.preventDefault();
   }
+  if (e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) $('find-spot').click();
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyR') toggleAutoRoll();
   if (e.code === 'KeyB') toggleBook();
@@ -593,6 +601,7 @@ function backToMenu() {
   ['hud-top', 'skins', 'biome-label', 'autoroll'].forEach((id) => $(id).classList.add('hidden'));
   held.clear();
   Object.keys(keys).forEach((k) => (keys[k] = false));
+  spotHint.clear();
   state = 'title';
   document.body.classList.add('on-title');
   showTitleGalaxies();
@@ -1280,9 +1289,11 @@ let nextFrame = last;
 let wasPaused = false;
 const pausePanels = ['galaxies', 'book', 'settings', 'profile'].map($);
 
+const isPaused = () => shop.isOpen() || pausePanels.some((el) => !el.classList.contains('hidden'));
+
 function frame(nowMs) {
   requestAnimationFrame(frame);
-  const paused = shop.isOpen() || pausePanels.some((el) => !el.classList.contains('hidden'));
+  const paused = isPaused();
   const changed = wasPaused !== paused;
   if (!changed && nowMs + 0.5 < nextFrame) return;
   // Carry the fractional refresh over on 90/144 Hz screens. Drop missed
@@ -1328,6 +1339,8 @@ function frame(nowMs) {
   atmosphere.weather.reducedDetail = auto?.reduced;
   atmosphere.pixelRatio = renderer.getPixelRatio();
   atmosphere.update(dt, blob.position);
+  $('find-spot').classList.toggle('hidden', completed === NUM_REGIONS);
+  if (state === 'play' && !paused) spotHint.update(planet, dt);
   updateUI(realDt);
   if (TIERS[quality.tier].post) composer.render();
   else renderer.render(scene, camera);

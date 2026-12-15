@@ -62,6 +62,7 @@ src/travel.js  Galaxy cards and shared link handling
 src/book.js    Collection book, tabs and rank bars
 src/profile.js Profile panel, level card, name, avatar, showcase, stats and sharing
 tests/         Node game and production build regression tests
+src/spotHint.js  Find spot (F or the HUD compass). Selects the nearest unpainted spot vertex and projects a tangent direction for ten seconds of play. No saved state.
 src/planet.js  Icosphere terrain (terrain() switch), biome layout, patches ("spots"), slime painting, GLSL ground shader, prop layers
 src/galaxies.js  GALAXIES definitions, unlock rules, startup sanity checks
 src/biomes.js  BIOMES: terrain, colours, props, critters, particles, patches, finds
@@ -240,8 +241,9 @@ grep -rnE "[0-9]+ biomes|[0-9]+ galaxies|[0-9]+ cards|biome definitions" index.h
 2. Start the dev server: `npx vite --port 5173 &` (kill it afterwards: `pkill -f "vite --port 5173"`).
 3. **Render each new biome**, before and after restoring: `BIOME=<id> node scripts/biome.mjs` writes `/tmp/blorbit-<id>-dead.png` and `-restored.png` (~15s each; run biomes in parallel with `&` + `wait`). Look at them. A `[pageerror]` line means a runtime error. Auto uses Smooth materials and adjusts the 3D pixel ratio from 0.7 to 1.25 during play, capped at device resolution. It can reduce weather and distant critters under sustained load. Set `quality: 'smooth'` in test saves for fixed resolution. The 3D background targets 12 fps in the Shop, Collection, Settings and Profile.
 4. Check the **title screen** with all galaxy cards at several widths (see 6.9), and the shop/collection tabs (`#shop .galaxy-tabs`, `#book .galaxy-tabs`).
-5. Other helpers in `scripts/` (many are older, galaxy-specific regression checks): `galaxycheck.mjs`, `shot.mjs`, `mobilecheck.mjs [portrait|landscape]`, `propbooth.mjs` (props restored vs withered), `creaturebooth.mjs` / `skinbooth.mjs` (creature skins up close), `shopcheck.mjs`, `resetcheck.mjs`, `consentcheck.mjs`, `accesscheck.mjs`. Read each file's header comment for usage.
-6. Honest reporting: say what you rendered and what you did not (sound, close-up skins, real devices).
+5. With the dev server running, `node scripts/spot-hint.mjs` checks the last spot, reduced motion and HUD layout and writes desktop and phone screenshots to `/tmp/blorbit-hint-*.png`.
+6. Other helpers in `scripts/` (many are older, galaxy-specific regression checks): `galaxycheck.mjs`, `shot.mjs`, `mobilecheck.mjs [portrait|landscape]`, `propbooth.mjs` (props restored vs withered), `creaturebooth.mjs` / `skinbooth.mjs` (creature skins up close), `shopcheck.mjs`, `resetcheck.mjs`, `consentcheck.mjs`, `accesscheck.mjs`. Read each file's header comment for usage.
+7. Honest reporting: say what you rendered and what you did not (sound, close-up skins, real devices).
 
 ### 7.1 The `scripts/` directory
 

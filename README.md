@@ -50,6 +50,8 @@ Every planet is split into **4 biomes**, picked at random from its galaxy:
 
 Each biome has its own terrain, colours, sky tint, props, critters, ambient particles and soundscape. It's also scattered with smaller named **spots**, like a flower bed, an old dirt road, an oasis or a frozen lake. Slime enough of a spot to clear it, which earns a chime, a burst of nature and a chance at a collectible find.
 
+**Looking for the last spot?** Tap **Find spot** (the compass next to the creature rings) or press **F**. A ring of light spreads from your blob and a trail of sparkles points towards the nearest unfinished spot, even on the other side of the planet. Follow the arrow as you turn. It tracks the parts you missed for up to ten seconds. You can ask again at any time. With Reduce motion on, the ring and drifting animation are skipped.
+
 Clear every spot in a biome and the whole biome **auto-completes**. Its sleeping creature wakes up, and you unlock that creature as a **skin** for your blob. Stop nearby to see them tilt their head, or come back wearing their skin for a little double bounce. Watch for flying critters circling a freshly restored spot before they spread out.
 
 Restore all 4 biomes to finish the planet. Then warp to a brand new one or keep rolling around the one you just saved.
@@ -108,6 +110,7 @@ You start as the classic water blob. Each creature you wake becomes a skin with 
 | `P` | Open/close the Shop |
 | `N` | New planet (asks you to confirm) |
 | `G` | Open the galaxy picker |
+| `F` | Point towards the nearest unfinished spot |
 | `M` | Mute/unmute |
 | `-` | Equip the classic blob skin |
 | `1`–`9`, `0` | Equip this galaxy's creature skins, in order (if unlocked) |
@@ -299,6 +302,7 @@ src/
   book.js           Collection book and rank legend
   profile.js        Profile, avatar, showcase and sharing
   travel.js         Galaxy cards and shared planet links
+  spotHint.js       Unfinished spot selection and the directional sparkle trail
   planet.js         Icosphere terrain, biome layout, spots, slime painting, prop layers
   galaxies.js       Galaxy definitions (which biomes belong to which galaxy) and unlock rules
   biomes.js         The 45 biome definitions (terrain, colours, props, critters, finds)

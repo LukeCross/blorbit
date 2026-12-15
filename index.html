@@ -316,6 +316,23 @@
       #new-planet.confirm { background: var(--accent-warm); animation: pop 0.35s cubic-bezier(.3,1.8,.5,1); }
       #total-bar { width: 240px; height: 8px; border-radius: 99px; background: rgba(61, 53, 96, 0.1); overflow: hidden; box-shadow: inset 0 1px 2px rgba(61,53,96,0.12); }
       #total-fill { height: 100%; width: 0%; border-radius: 99px; background: var(--iridescent); transition: width 0.4s ease; }
+      .spot-row { display: flex; align-items: center; gap: 12px; }
+      #find-spot {
+        display: flex; align-items: center; gap: 5px; padding: 0 10px; min-height: 34px; cursor: pointer;
+        border: 1px solid var(--glass-border); border-radius: 99px; background: rgba(255,255,255,0.8);
+        font: 800 12px var(--font); white-space: nowrap; box-shadow: var(--shadow-sm);
+      }
+      #find-spot:hover { background: white; }
+      #find-spot.guiding { background: var(--accent); }
+      #spot-hint { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+      #spot-hint .trail { filter: drop-shadow(0 2px 3px rgba(54, 38, 112, 0.38)); }
+      #spot-hint use { fill: #fff; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+      #spot-hint use:nth-child(even) { fill: #c4f8e7; }
+      #spot-hint .pointer { fill: url(#hint-glaze); stroke: white; stroke-width: 2.5; }
+      @media (max-width: 360px), (max-height: 500px) {
+        #find-spot { padding: 0 8px; }
+        #find-spot span { display: none; }
+      }
       #chips { display: flex; gap: 10px; }
       .chip { position: relative; width: 40px; height: 40px; }
       .chip svg { position: absolute; inset: 0; transform: rotate(-90deg); }
@@ -1095,7 +1112,13 @@
         </button>
       </div>
       <div id="total-bar"><div id="total-fill"></div></div>
-      <div id="chips"></div>
+      <div class="spot-row">
+        <div id="chips"></div>
+        <button id="find-spot" title="Find the nearest unfinished spot (F)" aria-label="Find the nearest unfinished spot" aria-keyshortcuts="F">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z" fill="currentColor"/></svg>
+          <span>Find spot</span>
+        </button>
+      </div>
     </div>
     <div id="biome-label" class="glass hidden"><span id="biome-name"></span><span id="biome-progress"></span></div>
 
@@ -1136,6 +1159,22 @@
 
     <em class="xp-gain" id="xp-gain"></em>
     <div id="world-rings"></div>
+    <svg id="spot-hint" class="hidden" aria-hidden="true">
+      <defs>
+        <linearGradient id="hint-glaze" x2="0.35" y2="1">
+          <stop stop-color="#b9f5e0"/><stop offset="0.5" stop-color="#a9e5ed"/><stop offset="1" stop-color="#b4a2ff"/>
+        </linearGradient>
+        <path id="hint-star" d="M0-8 Q1-1 7 0 Q1 1 0 8 Q-1 1-7 0 Q-1-1 0-8Z"/>
+      </defs>
+      <circle fill="none" stroke="#effffb" stroke-width="3"/>
+      <g class="trail">
+        <use href="#hint-star"/><use href="#hint-star"/><use href="#hint-star"/><use href="#hint-star"/><use href="#hint-star"/>
+        <g class="pointer">
+          <path d="M-4-14 C2-12 10-7 14-3 Q16 0 14 3 C10 7 2 12-4 14 C-10 16-14 11-11 6 Q-6 0-11-6 C-14-11-10-16-4-14Z"/>
+          <path d="M-7-9 Q-6-11 1-7" fill="none" stroke-linecap="round" opacity=".85"/>
+        </g>
+      </g>
+    </svg>
     <div id="popups"></div>
     <div id="finds"></div>
     <div id="skins" class="glass hidden"></div>
