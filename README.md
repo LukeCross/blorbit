@@ -25,7 +25,7 @@ When you boot the game you **choose your galaxy**. Each galaxy is its own set of
 - **🏚️ Gloomhollow:** 5 spooky-but-cosy biomes (misty graveyard, haunted mansion, cauldron swamp, pumpkin lane and cobweb crypt), 5 creatures and 40 finds. Grey, bare ground turns moonlit purple and mossy green, with candlelit windows and friendly wisps. It **unlocks once you've woken 4 of the 5 Feastvale creatures** (80%).
 - **👣 Stompridge:** 5 prehistoric biomes (fern jungle, fossil canyon, ice age tundra, dodo lagoon and bubbling tar pits), 5 creatures and 40 finds. Dull, bare ground greens up and warms to sunset colours, with hatchlings and pterosaurs moving in. It **unlocks once you've woken 4 of the 5 Gloomhollow creatures** (80%).
 
-Can't wait? Every locked galaxy card also has **🎬 Watch a video to unlock**. Watch one short rewarded video to the end and that galaxy unlocks for good. Skipping leaves it locked, and you can try again any time.
+Where rewarded videos are available, choose **🎬 Watch a video to unlock** on a locked galaxy card. Watching to the end unlocks that galaxy for good. Skipping leaves it locked.
 
 Travel between unlocked galaxies is **free**. Tap the galaxy icon next to the planet name or press `G`, or go **🏠 Menu** (top left, also on the planet-restored screen) to get back to the galaxy picker. The galaxy picker pauses play. Each galaxy keeps its own half-finished planet, so you can leave one and come back to it later. Your stardust, skins and collection are shared across every galaxy, so a cat can roll around Wildbloom.
 
@@ -48,16 +48,16 @@ Every planet is split into **4 biomes**, picked at random from its galaxy:
 | Sugar Hills | 🐻 Bear | | | | | | | | | | | | | | | | | | | | | |
 | Maple Hollow | 🦔 Hedgehog | | | | | | | | | | | | | | | | | | | | | |
 
-Each biome has its own terrain, colours, sky tint, props, critters, ambient particles and soundscape. It's also scattered with smaller named **spots**, like a flower bed, an old dirt road, an oasis or a frozen lake. Slime enough of a spot to clear it, which earns a chime, a burst of nature and a chance at a collectible find.
+Each biome has its own terrain, colours, sky tint, props, critters, ambient particles and soundscape. It's also scattered with smaller named **spots**, like a flower bed, an old dirt road, an oasis or a frozen lake. Cover 93% of a spot to clear it. You'll hear a chime, see a burst of nature and earn a collectible card plus XP.
 
 **Looking for the last spot?** Tap **Find spot** (the compass next to the creature rings) or press **F**. A ring of light spreads from your blob and a trail of sparkles points towards the nearest unfinished spot, even on the other side of the planet. Follow the arrow as you turn. It tracks the parts you missed for up to ten seconds. You can ask again at any time. With Reduce motion on, the ring and drifting animation are skipped.
 
-Clear every spot in a biome and the whole biome **auto-completes**. Its sleeping creature wakes up, and you unlock that creature as a **skin** for your blob. Stop nearby to see them tilt their head, or come back wearing their skin for a little double bounce. Watch for flying critters circling a freshly restored spot before they spread out.
+Clear every spot or paint 97% of the biome to restore it. At 97%, any remaining spots fill in automatically without individual spot rewards. Its sleeping creature wakes up, and you unlock that creature as a **skin** for your blob. Stop nearby to see them tilt their head, or come back wearing their skin for a little double bounce. Watch for flying critters circling a freshly restored spot before they spread out.
 
 Restore all 4 biomes to finish the planet. Then warp to a brand new one or keep rolling around the one you just saved.
 
 ### Planets
-Each planet gets a randomly generated name and layout, seeded from the date and time it was created, so no two planets are alike. Use **New planet** at the top of the screen (with a confirm tap) to warp somewhere fresh at any time. Refreshing the page picks up exactly where you left off on a half-finished planet.
+A planet's seed and galaxy determine its name and layout. Choose **New planet** to start fresh. Once you've painted at least 2% of the planet or restored a biome, tap again within three seconds to confirm. While visiting a shared planet, the button changes to **Visiting** and opens your travel options.
 
 ### Stardust, finds and the shop
 - **Stardust** ✨ is scattered in little trails across every planet. Roll over it to collect it. Levelling up pays out stardust too (see [Levels and mastery](#levels-and-mastery)).
@@ -71,10 +71,10 @@ Each planet gets a randomly generated name and layout, seeded from the date and 
 | 💎 Shiny pack (✨75) | 15% | 30% | 30% | 18% | 7% | 1 rare or better |
 | 🔮 Prism pack (✨150) | – | 14% | 38% | 32% | 16% | 1 epic or better |
 
-  Percentages are the chance per card. Bigger packs are slightly better value: a legendary costs roughly ✨390 in Card packs, ✨365 in Shiny packs and ✨330 in Prism packs (one planet gives about ✨210). The shop's **Pack odds** panel shows the same table.
+These are the base odds per card. If neither of the first two cards reaches the guaranteed rarity, the third is drawn from that rarity or higher. That gives you a **6.5%** chance of at least one legendary in a Card pack, **20.7%** in a Shiny pack and **45.4%** in a Prism pack. On average, getting your first legendary costs about ✨387, ✨362 or ✨330 respectively.
 
 ### Levels and mastery
-There's no cap: you keep levelling up for as long as you play. Everything you do earns **XP**, shown on the Profile button in the top right: your avatar, level badge and XP bar (on narrow screens a small level tag and a thin bar along the avatar). Tap it for your Profile:
+Earn **XP** by clearing spots, restoring biomes and planets, opening packs and collecting cards. There's no level cap. The Profile button in the top right shows your avatar, level and XP bar. Tap it to open your Profile.
 
 | Action | XP |
 | --- | --- |
@@ -83,7 +83,7 @@ There's no cap: you keep levelling up for as long as you play. Everything you do
 | Restore a planet | 150 |
 | Open a pack | 10 (Card), 20 (Shiny) or 35 (Prism) |
 | New find | 10 / 15 / 25 / 40 / 80 (common to legendary) |
-| Duplicate find | a third of that |
+| Duplicate find | One third of the new find XP, rounded to the nearest whole number |
 | Duplicate that ranks a find up | +20 |
 | Mastering a find (top rank) | +150 |
 
@@ -92,7 +92,7 @@ Each level costs a little more than the last (level *n* to *n+1* takes `100 + 25
 Duplicates count too: every find climbs five ranks as you collect copies: *Found → Familiar → Cherished → Treasured → Mastered* (a common find needs 1, 3, 6, 10 and 15 copies, rarer finds need fewer). In the Collection book each find has a bar along its bottom split into five coloured segments, one per rank (bronze, silver, gold, rose and a prismatic top). Finished ranks are full, the next one fills as copies arrive, so you can see both the next rank and how far Mastered is; the header lists the ranks and colours in order. Tap a find to see its rank, copy count and how many copies the next rank needs; pack cards and find pop-ups show the same colours as a segmented bar. A **Mastered** find has a full bar and a shimmering glow (it keeps its rarity colours). On the galaxy cards (title screen and travel picker) the finds ring has a thin rainbow outer ring showing how many of that galaxy's finds are Mastered. Saves from before levels existed start with XP worked out from their existing finds and restored planets.
 
 ### Free packs (and galaxies) from videos
-Each biome row in the shop has a **🎬 Free** button. Tapping it asks *"Free Card pack?"*, shows what you'll get and the odds, and plays a short rewarded video only if you choose **Watch video**. If you watch to the end, you get a free Card pack for that biome. If you skip, nothing happens and you can try again. There's no limit on how many you can watch. Videos come from Google Ad Manager (see [Rewarded video ads](#rewarded-video-ads-google-ad-manager) below).
+Where rewarded videos are available, each biome row in the shop has a **🎬 Free** button. Tapping it asks *"Free Card pack?"*, shows what you'll get and the odds, and plays a short rewarded video only if you choose **Watch video**. If you watch to the end, you get a free Card pack for that biome. If you skip, nothing happens and you can try again. Videos come from Google Ad Manager (see [Rewarded video ads](#rewarded-video-ads-google-ad-manager) below).
 
 ### Creature companions
 The first creature you wake joins you automatically. If you've already woken creatures, your first one comes along. In **Profile → Companion**, tap their name to pick any awakened friend or **None** to travel solo. Your choice follows you across galaxies and is saved independently of your skin and avatar.
@@ -113,20 +113,20 @@ You start as the classic water blob. Each creature you wake becomes a skin with 
 | `R` | Toggle auto-roll (blob keeps rolling forward; you just steer) |
 | `B` | Open/close the Collection book |
 | `P` | Open/close the Shop |
-| `N` | New planet (asks you to confirm) |
+| `N` | Start a new planet or open visit options on a shared planet |
 | `G` | Open the galaxy picker |
 | `F` | Point towards the nearest unfinished spot |
 | `M` | Mute/unmute |
 | `-` | Equip the classic blob skin |
 | `1`–`9`, `0` | Equip this galaxy's creature skins, in order (if unlocked) |
-| `Esc` | Close any open panel |
+| `Esc` | Close the guide, an offer, the Shop, Collection, galaxy picker, Profile or Settings |
 
-Pick a galaxy on the title screen to start, or press `Enter` to jump back into the galaxy you were last in. Your stardust, the Collection and the Shop (`B` / `P`) are also available from the title screen, so you can spend stardust before loading a planet.
+Pick a galaxy on the title screen to start, or press `Enter` to jump back into the galaxy you were last in or start the offered shared visit. Your stardust, the Collection and the Shop (`B` / `P`) are also available from the title screen, so you can spend stardust before loading a planet.
 
 ### Touch (phones and tablets)
 - **Tap sides** (default): your blob rolls forward by itself. **Hold the left or right half** of the screen to turn; the turn starts gentle and builds up the longer you hold. Quick taps give a small nudge, and both thumbs down goes straight.
 - **Joystick** (optional, in Settings → Touch controls): **drag anywhere** to use a virtual joystick. Push up to roll forward and left/right to steer.
-- Tap the icons in the top bar for the Collection, Shop, auto-roll, Profile, Settings and sound. Profile has your level and XP, your quirky name (re-roll it as often as you like), an avatar picked from your unlocked skins, three showcase slots for your favourite finds, and your stats overall and per galaxy. **Share** opens a ready-made "come and play" message with your name, progress, favourite finds and the game's link, with a Copy button.
+- Tap the icons in the top bar for the Collection, Shop, Profile, Settings and sound. The auto-roll toggle appears when using the joystick. Profile has your level and XP, your quirky name (re-roll it as often as you like), a companion picker, an avatar picked from your unlocked skins, three showcase slots for your favourite finds, and your stats overall and per galaxy. **Share** opens a ready-made "come and play" message with your name, progress, favourite finds and the game's link, with a Copy button.
 - Swipe the skin strip at the bottom to browse and equip skins.
 
 ### Settings
@@ -137,9 +137,9 @@ Pick a galaxy on the title screen to start, or press `Enter` to jump back into t
 - **Turning sensitivity:** a slider from 40% to 160% that scales how fast the blob turns.
 - **Master volume:** a slider from 0% to 100% for all sound (the speaker button, or M, still mutes). Saved as `volume`.
 - **Colorblind mode:** swaps meaningful colours to a blue/orange palette that stays distinct for protanopia, deuteranopia and tritanopia. It adds ✓ badges on finished biomes, a pulse on nearly-finished ones and ●/◆/▲/★ markers on uncommon/rare/epic/legendary finds, so nothing relies on colour alone. It also raises secondary text contrast above the WCAG AA guideline of 4.5:1.
-- **Buy me a coffee:** a short note and a big button linking to the Buy Me a Coffee page (also linked at the bottom of the title screen). Set the URL in `index.html` (search for `buymeacoffee.com`).
-- **Export / Import profile:** saves your whole profile (collection, stardust, skins, XP, planets and settings) as one JSON file, and loads such a file on another device. Importing replaces the progress on the device (asks you to confirm).
-- **Reset all progress:** wipes skins, finds (and their ranks), stardust, your XP and level, your profile (name, avatar and showcase) and the current planet (asks you to confirm).
+- **Buy me a coffee** (when monetisation is enabled) includes a short note and a big button linking to the Buy Me a Coffee page (also linked at the bottom of the title screen). Set the URL in `index.html` (search for `buymeacoffee.com`).
+- **Export / Import profile** transfers your collection, stardust, skins, companion, XP, settings and regular planets in one JSON file. Temporary visits stay in the original tab. Importing replaces progress on the destination device after confirmation.
+- **Reset all progress** asks for confirmation, then clears your profile, unlocks, collection, settings, saved planets in every galaxy and the current visit.
 
 ---
 
@@ -201,14 +201,14 @@ Page views come from GoatCounter's script; game events go through `track()` in `
 
 ## Monetization switch
 
-`site.config.js` has one flag, `MONETIZED`, on by default. On GitHub, add a repository variable `MONETIZED` with the value `false` (Settings → Secrets and variables → Actions → Variables) and re-run the deploy; locally use `MONETIZED=false npm run dev` or `npm run build`. Turned off, the build has no Buy Me a Coffee links, no ads (even if `GAM_REWARDED_UNIT` / `ADS_TXT` are set; no `ads.txt` is published and the ad code never runs), no Privacy & cookie settings button, and the privacy policy loses its advertising sections. In the HTML pages, any element with a `data-monetized` attribute is removed by a build step in `vite.config.js` (the attribute is just dropped when the flag is on). Mark any new coffee link or ad text the same way; for a phrase inside a sentence, wrap it in `<span data-monetized>`.
+`site.config.js` has one flag, `MONETIZED`, on by default. On GitHub, add a repository variable `MONETIZED` with the value `false` (Settings → Secrets and variables → Actions → Variables) and re-run the deploy; locally use `MONETIZED=false npm run dev` or `MONETIZED=false npm run build`. Turned off, the build has no Buy Me a Coffee links, no ads (even if `GAM_REWARDED_UNIT` / `ADS_TXT` are set; no `ads.txt` is published and the ad code never runs), no Privacy & cookie settings button, and the privacy policy loses its advertising sections. In the HTML pages, any element with a `data-monetized` attribute is removed by a build step in `vite.config.js` (the attribute is just dropped when the flag is on). Mark any new coffee link or ad text the same way; for a phrase inside a sentence, wrap it in `<span data-monetized>`.
 
 ## Rewarded video ads (Google Ad Manager)
 
-The free-pack videos use **Google Ad Manager rewarded ads** through the Google Publisher Tag (GPT), in `src/ads.js`.
+Free packs and early galaxy unlocks use **Google Ad Manager rewarded ads** through the Google Publisher Tag (GPT) in `src/ads.js`.
 
-- **Local dev** (`npm run dev`) always uses Google's public demo ad unit, which plays a short sample video, so the whole flow can be tested without an account.
-- **Production builds** only show ads when an ad unit is configured. Without one, GPT never loads and the 🎬 Free buttons are hidden.
+- **Local dev** (`npm run dev`) uses `VITE_GAM_REWARDED_UNIT` when configured. With monetisation enabled and no unit set, it uses Google's public demo unit.
+- **Production builds** require monetisation and a configured ad unit. Video offers appear only in supported browsers.
 
 ### Turning it on
 1. **Ad Manager:** in [Google Ad Manager](https://admanager.google.com), create a rewarded ad unit for the site (Inventory → Ad units) and set up demand for it, e.g. Google AdSense/Ad Exchange or your own line items. Copy the ad unit's path, which looks like `/1234567/blorbit_rewarded`.
@@ -241,10 +241,10 @@ You can also build locally with them set, e.g. `VITE_GAM_REWARDED_UNIT=/1234567/
 - **[Vite](https://vitejs.dev/)** for the dev server and production bundling.
 - **Web Audio API** for all sound. There are **no audio files**: every blorp, chime, bell and ambient soundscape is synthesised live.
 - **Plain HTML and CSS** for the UI, with no framework. It's a pastel glass design system built on CSS variables, `backdrop-filter`, the Fredoka and Nunito fonts, and inline SVG icons.
-- **localStorage** for saving progress.
+- **localStorage** for your profile and regular planets, and **sessionStorage** for shared visits in the current tab.
 - **Puppeteer** (dev only) for automated headless screenshot checks of the game on desktop and mobile viewports, and for rendering the social advert (which also uses `ffmpeg`).
 
-There are no models, textures or sound assets. Everything you see and hear is generated in code.
+The game generates its 3D models, textures and sounds in code. The interface also uses bundled fonts, icons and guide screenshots.
 
 ### The planet
 - The planet is a finely subdivided **icosphere** (about 32k vertices). Hills, dunes, basins, peaks and volcanoes come from layered, seeded **3D value noise**.
@@ -268,22 +268,22 @@ There are no models, textures or sound assets. Everything you see and hear is ge
 
 ### Determinism and saving
 - Every planet is generated from a single seed using a seeded PRNG (**mulberry32**) and seeded noise. Given the seed and its galaxy, the terrain, biomes, spots, props and stardust are identical every time. Each planet only shuffles its own galaxy's biome list, so adding a galaxy never changes existing planets.
-- That keeps saves tiny. The save stores the seed plus compact **bitsets** (base64) of painted vertices and collected stardust, the blob's position, and which spots and biomes are done. Progress is saved every few seconds, when the tab is hidden and after every completion.
-- **Saves and galaxies:** one main save (`blorbit-save-v1`) holds everything shared across galaxies: stardust, skins, finds, settings, profile (`name`, `avatar`, `showcase`), `xp` (the level is derived from it; find ranks are derived from the find counts), which galaxy you're in and planets restored per galaxy. Each galaxy has its own planet save (`blorbit-planet-v1:<galaxy>`). Finds are keyed `biomeId:name`, and biome ids are unique across galaxies, so they don't need a galaxy prefix. Saves from before galaxies existed migrate to Wildbloom automatically.
+- That keeps saves tiny. The save stores the seed plus compact **bitsets** (base64) of painted vertices and collected stardust, the blob's position, and which spots and biomes are done. Progress is saved every four seconds during play, when the tab is hidden or left, and after completions.
+- **Saves and galaxies:** one main save (`blorbit-save-v1`) holds everything shared across galaxies: stardust, skins, companion, finds, guide progress (`guideSeen`, `spotsDone`), settings including reduced motion (`motion`), profile (`name`, `avatar`, `showcase`), `xp` (the level is derived from it; find ranks are derived from the find counts), which galaxy you're in and planets restored per galaxy. Each galaxy has its own planet save (`blorbit-planet-v1:<galaxy>`). Temporary visits use `blorbit-visit-v1` in session storage. Finds are keyed `biomeId:name`, and biome ids are unique across galaxies, so they don't need a galaxy prefix. Saves from before galaxies existed migrate to Wildbloom automatically.
 
 ### Performance
 The game is tuned to run on low-end laptops and phones:
 - **Quality tiers:** *Smooth* renders at up to one canvas pixel per CSS pixel with Lambert/Phong materials and no post-processing. *Pretty* adds 1.5× resolution, MSAA, a subtle bloom and a colour-grade pass, with PBR materials.
 - **Auto mode** starts with Smooth materials and adjusts the resolution of the 3D scene as you play. It steps down after sustained slow frames and recovers more gradually. The scale ranges from 0.7× to 1.25×, capped at the device pixel ratio. At the lowest setting it can also thin out weather and hide distant wildlife. Menus and text stay sharp. Choose Smooth or Pretty for a fixed scale.
-- The game targets 60 fps, including on high-refresh displays. The 3D background drops to 12 fps while the Shop, Collection, Profile or Settings panel is open.
+- The game targets 60 fps, including on high-refresh displays. Opening the galaxy picker, Shop, Collection, Profile or Settings pauses play and lowers the background target to 12 fps.
 - Props start updating when paint or a restoration wave reaches them. Props behind the horizon are packed out of the visible batch. Critters share instanced meshes by species, and particles only upload the live part of their buffers.
 
 ### Responsive UI
 On small screens the HUD switches to a compact layout:
-- The top bar becomes icon-only.
+- The top bar uses compact buttons and counters. On very narrow or short screens, **Find spot** shows just the compass.
 - The skin dock becomes a swipeable strip.
 - Panels open as bottom sheets.
-- Everything respects iPhone notch and home-bar safe areas.
+- The HUD leaves room for the notch and home indicator.
 
 Touch devices also get touch-specific hints instead of keyboard shortcuts.
 
@@ -337,16 +337,19 @@ src/
   debug.js          The `?debug` on-screen GPU/shader/emoji font panel
   emoji.css         Generated @font-face rules for the self-hosted emoji font
   emojifont.js      Points Safari 27+ at the emoji font build it can draw
-public/             Static files copied as-is: share image, favicon and app icons, web app manifest
-scripts/            Dev-only Puppeteer helpers: screenshots, regression checks, the share image (scripts/og/) and the social advert (see "Development scripts")
+public/             Share image, icons, manifest, guide screenshots and bundled emoji fonts
+tests/              Node tests for game rules, saves and production builds
+scripts/            Browser checks, screenshots, emoji font tooling, share image and social advert
 ```
 
 ## Development scripts
 
-Everything in `scripts/` is dev-only and needs the dev server running (`npm run dev`, port 5173) and macOS Chrome at `/Applications/Google Chrome.app`. Each script's first lines say what it does and how to run it. A few you'll use most:
+Run `npm test` for the Node tests and `npm run test:browser` for the browser regression suite, which starts its own Vite server. The manual checks below use an existing dev server (`npm run dev`, port 5173). Most expect macOS Chrome. The companion and spot hint checks also accept `CHROME_PATH`.
 
 | Script | What it does |
 | --- | --- |
+| `node scripts/companion.mjs` | Check companion selection and behaviour |
+| `node scripts/spot-hint.mjs` | Check Find spot guidance |
 | `BIOME=<id> node scripts/biome.mjs` | Screenshots one biome dead and restored into `/tmp` |
 | `node scripts/shot.mjs [outDir]` | General screenshots of the game |
 | `node scripts/galaxycheck.mjs [mobile] [travel]` | Galaxy picker, saves, unlocking and travel |

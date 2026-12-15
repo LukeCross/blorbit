@@ -9,7 +9,7 @@ Blorbit is a cosy 3D browser game: a wobbly slime blob rolls around tiny planets
 ## 1. Stack and commands
 
 - **Three.js** (r186) for rendering, **Vite** for dev/build, plain HTML/CSS UI (no framework), Web Audio API (all sound is synthesised), `localStorage` saves.
-- **Puppeteer** (`puppeteer-core`, dev only) for screenshot/regression scripts in `scripts/`. They launch macOS Chrome at `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` with SwiftShader flags.
+- **Puppeteer** (`puppeteer-core`, dev only) drives browser checks and screenshots. Most manual scripts target macOS Chrome with SwiftShader. The automated suite supports macOS and Linux.
 
 Needs Node 20.19+ (or 22.12+), which is what Vite 8 requires.
 
@@ -137,7 +137,7 @@ print([w for w in want if st(w) in U])           # must print []
 
 - Check **finds, skin emojis and galaxy emojis** together (all three are in those two reads).
 - Beware filter mistakes when enumerating free emojis: substring filters on Unicode names can accidentally drop valid candidates (e.g. "EAR" drops the globes, "FACE" drops animal faces). Cross-check by hand.
-- Roughly exhausted themes (as of Feastvale): ocean life, plants/flowers, weather/sky, gems, most tools/office. Still plentiful: spooky/fantasy (👻 🦇 🕷️ 🕸️ 🧙 🧛 🧟 🐺 🧹 ⚰️ 🏚️ 🗡️), sports (🏀 🏐 🏈 🏏 🏒 🥊 🎿 🏂 🏎️ 🏍️ 🎳), music (🎹 🎺 🎻 🥁 🎤 🪕 🪗), retro tech/games (🕹️ 🎮 🎰 📺 📻 💾 👾 🤖), and many animals (🐯 🐴 🦓 🦍 🦏 🐘 🦙 🦚 🦩 🦘 🦥 🦡 🦨 🦬 🦖 🦕 🦣 🐜 🦗). Re-verify before relying on this list.
+- Recompute availability for each batch. Gloomhollow and Stompridge already use many spooky and prehistoric emojis. Run `npm test` to check uniqueness after editing.
 - **Emojis are drawn with a bundled font** (Noto Color Emoji, trimmed to the emojis in the source) so they look the same on every device. After adding or changing any emoji (finds, skins, galaxy icons, UI text), regenerate it and commit `src/emoji.css` and `public/fonts/emoji/` (including `OFL.txt`, the font's licence, which the script refreshes and which must ship with the font):
   ```bash
   python3 -m venv /tmp/fv && /tmp/fv/bin/pip install fonttools brotli lxml   # once
@@ -167,7 +167,7 @@ feast: {
   unlockedBy: 'sea', unlockAt: 0.8,
 },
 ```
-The startup checks in this file throw if a biome is missing/duplicated/in two galaxies or lacks a rarity, and warn (`checkSkins`) if a creature has no skin.
+Startup checks reject unknown biomes, biomes shared across galaxies, unassigned biomes and missing rarities. `checkSkins` warns about missing skins. Run `npm test` to check the exact rarity split and emoji uniqueness.
 
 ### 6.2 `src/biomes.js`
 Append a `Object.assign(BIOMES, { ... })` block before `export const BIOME_IDS`, with a header comment. Per biome:
@@ -220,6 +220,7 @@ After adding a galaxy, update ALL of these (numbers are galaxies / biomes / card
 | `scripts/og/compose.html` | The chips line: "N galaxies", "N biomes", "N cards to collect". |
 | `public/og-image.png` | **Regenerate** after editing compose.html: start `npm run dev`, then `node scripts/og/compose.mjs` (writes `public/og-image.png`; also the About page hero). To also change the planet photo, run `node scripts/og/capture.mjs`, copy a frame to `scripts/og/planet.png`, then compose. |
 | `scripts/biome.mjs` | Its test save's `unlocked` array must include every creature of the earlier galaxies so the new galaxy isn't locked when you screenshot it (add the previous galaxy's 5 creature ids) and update its comment. |
+| `scripts/regression.mjs` | Update the expected number of title cards and the Collection and Shop tab counts. |
 | `AGENTS.md` | Section 4 table and totals. |
 
 Quick finder for stragglers (zsh-safe):
@@ -233,7 +234,7 @@ grep -rnE "[0-9]+ biomes|[0-9]+ galaxies|[0-9]+ cards|biome definitions" index.h
 - **Shop and collection galaxy tabs** (`.galaxy-tabs`): never wrap or truncate; they scroll sideways, and `renderKeepingTabs` (in `shop.js`, used by the shop and `renderBook` in `book.js`) preserves scroll position and reveals the active tab. Keep `position: relative` on `.galaxy-tabs` (the reveal math uses `offsetLeft`).
 - **Skin bar** (`#skins`): scrolls sideways; shows Classic, the current galaxy's creatures, then skins unlocked elsewhere. Number keys `1-9`, `0` map to the current galaxy's creatures.
 - **Level display** is the profile button itself (`#profile-btn`: avatar, `#lv-badge`, `#lv-fill`, `#lv-text`; tap = profile), so there is no separate level button. From 1300px wide it is a pill with the badge and bar beside the avatar (XP text from 1500px); narrower, and on phones, it stays a round avatar button with a small level tag and a thin bar along the bottom. `#xp-gain` (the floating "+N XP") is its own fixed element: under the right-hand buttons on desktop, bottom right (mirroring the find cards) on phones. The right-hand group is the widest thing in the top row, so check it against the centred planet card.
-- **Corner buttons** (`#hud-left`: Menu, stardust, collection, shop; `#hud-right`: profile, settings, sound): the stardust/collection/shop buttons and the right-hand ones also show on the title screen (the Menu button hides there via `body.on-title`), so keep them tappable above the title layer.
+- **Corner buttons** (`#hud-left` has Menu, Shop with the stardust balance, and Collection. `#hud-right` has Profile, Settings and sound.) Only Menu hides on the title screen via `body.on-title`. Keep the others tappable above the title layer.
 - **Top HUD** (`#hud-top`): between 721px and 1100px wide (tablets) the planet card is dropped below the corner buttons (`top: 72px`, with `#biome-label` and `#finds` pushed down). Phones and landscape phones have their own rules. Don't let HUD buttons overlap.
 
 ---
@@ -242,7 +243,7 @@ grep -rnE "[0-9]+ biomes|[0-9]+ galaxies|[0-9]+ cards|biome definitions" index.h
 
 1. `npm run build` must pass (it also catches bad imports). The galaxy data checks in `galaxies.js` run at runtime, so a page load is the real test for data errors.
 2. Start the dev server: `npx vite --port 5173 &` (kill it afterwards: `pkill -f "vite --port 5173"`).
-3. **Render each new biome**, before and after restoring: `BIOME=<id> node scripts/biome.mjs` writes `/tmp/blorbit-<id>-dead.png` and `-restored.png` (~15s each; run biomes in parallel with `&` + `wait`). Look at them. A `[pageerror]` line means a runtime error. Auto uses Smooth materials and adjusts the 3D pixel ratio from 0.7 to 1.25 during play, capped at device resolution. It can reduce weather and distant critters under sustained load. Set `quality: 'smooth'` in test saves for fixed resolution. The 3D background targets 12 fps in the Shop, Collection, Settings and Profile.
+3. **Render each new biome**, before and after restoring: `BIOME=<id> node scripts/biome.mjs` writes `/tmp/blorbit-<id>-dead.png` and `-restored.png` (~15s each; run biomes in parallel with `&` + `wait`). Look at them. A `[pageerror]` line means a runtime error. Auto uses Smooth materials and adjusts the 3D pixel ratio from 0.7 to 1.25 during play, capped at device resolution. It can reduce weather and distant critters under sustained load. Set `quality: 'smooth'` in test saves for fixed resolution. The 3D background targets 12 fps in the galaxy picker, Shop, Collection, Settings and Profile.
 4. Check the **title screen** with all galaxy cards at several widths (see 6.9), and the shop/collection tabs (`#shop .galaxy-tabs`, `#book .galaxy-tabs`).
 5. Run `node scripts/companion.mjs` against the dev server to check first unlock, Profile selection, following, reactions, naps and travel. Screenshots go to `/tmp/blorbit-companion-*.png`. With the dev server running, `node scripts/spot-hint.mjs` checks the last spot, reduced motion and HUD layout and writes desktop and phone screenshots to `/tmp/blorbit-hint-*.png`.
 6. Other helpers in `scripts/` (many are older, galaxy-specific regression checks): `galaxycheck.mjs`, `shot.mjs`, `mobilecheck.mjs [portrait|landscape]`, `propbooth.mjs` (props restored vs withered), `creaturebooth.mjs` / `skinbooth.mjs` (creature skins up close), `shopcheck.mjs`, `resetcheck.mjs`, `consentcheck.mjs`, `accesscheck.mjs`. Read each file's header comment for usage.
@@ -250,16 +251,17 @@ grep -rnE "[0-9]+ biomes|[0-9]+ galaxies|[0-9]+ cards|biome definitions" index.h
 
 ### 7.1 The `scripts/` directory
 
-Everything in `scripts/` is a dev-only Puppeteer helper; none of it ships (Vite only bundles what `index.html` imports). Every script starts with a header comment giving its purpose and usage, so read that before running it.
+The dev-only tools in `scripts/` include browser checks, asset generators and shell scripts. Read the script header for usage.
 
 Shared conventions (copy them for a new script):
-- Except for `regression.mjs`, use the dev server on `:5173`; launch macOS Chrome from `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` with `headless: 'new'`, and `--use-angle=swiftshader --enable-unsafe-swiftshader` when WebGL is needed (the OG and overlay scripts only render HTML, so they skip it).
+- For manual game checks, use the dev server on `:5173`; launch macOS Chrome from `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` with `headless: 'new'`, and `--use-angle=swiftshader --enable-unsafe-swiftshader` when WebGL is needed (the OG and overlay scripts only render HTML, so they skip it).
 - Seed a save through `localStorage.setItem('blorbit-save-v1', JSON.stringify({ unlocked: [...], guideSeen: true, v: 3 }))`, then reload. `unlocked` must list the earlier galaxies' creatures or later galaxies stay locked. `scripts/biome.mjs` has the list to copy. Put `guideSeen: true` in so the first-time guide doesn't cover the screen.
 - Wait for `#title-galaxies .galaxy-card`, then drive the game through `window.blorbit` (`newPlanet(seed, galaxy)`, `enterGalaxy`, `completeRegion(i)`, `blob.placeAt(pos, dir)`, `keys.up = true`...). Hold keys by setting `window.blorbit.keys`; `page.keyboard` works too.
 - Add `page.on('pageerror', ...)` so a runtime error is visible. Output goes to `/tmp`, never into the repo.
 - Scripts must live in `scripts/` so Node resolves `puppeteer-core`. Throwaway scripts: write, run, delete.
 
 Groups:
+- **Browser regression suite** — `npm run test:browser` runs `regression.mjs` with its own Vite server. Run `node scripts/companion.mjs` and `node scripts/spot-hint.mjs` separately against the dev server. All three accept `CHROME_PATH`.
 - **Screenshots of one thing**: `biome.mjs`, `shot.mjs`, `propbooth.mjs`, `creaturebooth.mjs`, `skinbooth.mjs`, `guide-shots.mjs` (the only one that writes into the repo, `public/guide/`).
 - **Regression checks** (older, each tied to a feature): `galaxycheck`, `shopcheck`, `finaleshopcheck`, `resetcheck`, `resumecheck`, `consentcheck`, `adcheck`, `galaxyadcheck`, `privacycheck`, `accesscheck`, `mobilecheck`, `tapsteercheck`, `menucheck`, `loadercheck`, `qualitycheck`, `raritycheck`, `rollcheck`, `spotcheck`, `warpcheck`, `skycheck`/`skycheck2`, `camcheck`, `polishcheck`, `tipcheck`, `titletimeline`. They need no output beyond their own logging, but they are not run automatically, so they can drift; treat a failure as "check whether the script is stale" before assuming the game broke. A static check of the element ids they use found none missing at the time of writing.
 - **Share image and icons**: `og/` (see README, "Regenerating the share image").
