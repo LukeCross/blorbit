@@ -55,10 +55,10 @@ function oddsTable() {
   const head = TIERS.map((t) => `<th><span class="tier t-${t}"></span><span class="long">${RARITY[t][0].toUpperCase()}${RARITY[t].slice(1)}</span><span class="short">${t.toUpperCase()}</span></th>`).join('');
   const rows = Object.entries(PACKS).map(([type, pk]) => {
     const r = RATES[type];
-    return `<tr><td>${pk.icon} ${pk.name} <small>✨${pk.cost}</small></td>${TIERS.map((t) => `<td>${r[t] ? pct(r[t]) : '–'}</td>`).join('')}<td>${RARITY[r.floor]}+</td></tr>`;
+    return `<tr><td><span class="pack-symbol">${pk.icon} </span>${pk.name} <small>✨${pk.cost}</small></td>${TIERS.map((t) => `<td>${r[t] ? pct(r[t]) : '–'}</td>`).join('')}<td>${RARITY[r.floor]}+</td></tr>`;
   }).join('');
   return `<details class="odds"><summary>Pack odds</summary>
-    <table><thead><tr><th>Pack</th>${head}<th>1 card at least</th></tr></thead><tbody>${rows}</tbody></table></details>`;
+    <table><thead><tr><th>Pack</th>${head}<th><span class="long">1 card at least</span><span class="short">1 card<br>at least</span></th></tr></thead><tbody>${rows}</tbody></table></details>`;
 }
 
 export class Shop {
@@ -160,12 +160,14 @@ export class Shop {
   // earns; the video only plays if the player taps Watch, and `onReward` only runs if they finish it.
   async offerVideo({ title, body, starting, missed, onReward, kind }) {
     this.offerOpen = true;
+    this.offerTrigger = document.activeElement;
     track(`ad-offer/${kind}`);
     $('ad-offer').classList.remove('hidden');
     $('ad-offer-body').innerHTML = `<div class="offer-emoji">🎬</div><h2 id="ad-offer-title">${title}</h2>${body}`;
     const watch = $('ad-watch');
     watch.classList.remove('hidden');
     $('ad-no').textContent = 'No thanks';
+    $('ad-no').focus({ preventScroll: true });
     if (!this.ads.ready) {
       watch.disabled = true;
       watch.textContent = 'Finding a video…';
@@ -199,8 +201,11 @@ export class Shop {
   }
 
   closeOffer() {
+    if (!this.offerOpen) return;
     this.offerOpen = false;
     $('ad-offer').classList.add('hidden');
+    this.offerTrigger?.focus({ preventScroll: true });
+    this.offerTrigger = null;
   }
 
   grantFree(biomeId) {
@@ -240,15 +245,16 @@ export class Shop {
     $('pack').classList.remove('hidden');
     const stage = $('pack-stage');
     stage.innerHTML = `
-      <div class="pack-box ${type}">
-        <div class="pack-shine"></div>
+      <button class="pack-box ${type}">
+        <span class="pack-shine"></span>
         <span class="pack-emoji">${SKINS[def.creature].emoji}</span>
         <b>${def.name}</b>
         <small>${opts.free ? 'Free ' : ''}${PACKS[type].name}</small>
-      </div>
+      </button>
       <p class="pack-hint">Tap the pack to open it</p>`;
     $('pack-actions').innerHTML = '';
     const box = stage.querySelector('.pack-box');
+    box.focus({ preventScroll: true });
     box.addEventListener('click', () => {
       if (box.classList.contains('shake')) return;
       box.classList.add('shake');
@@ -266,23 +272,27 @@ export class Shop {
   showCards(biomeId, type, cards, opts = {}) {
     const stage = $('pack-stage');
     stage.innerHTML = `<div class="cards">${cards.map((c, i) => `
-      <div class="card ${c.rarity}" style="animation-delay:${i * 0.12}s" data-i="${i}">
-        <div class="card-inner">
-          <div class="card-back"><span>✦</span></div>
-          <div class="card-front">
+      <button class="card ${c.rarity}" style="animation-delay:${i * 0.12}s" data-i="${i}" aria-label="Flip card ${i + 1}">
+        <span class="card-inner">
+          <span class="card-back" aria-hidden="true">✦</span>
+          <span class="card-front">
             ${c.isNew ? '<em class="ribbon">NEW!</em>' : `<em class="dupe">×${c.count}</em>`}
             <span class="card-emoji">${c.emoji}</span>
             <b>${c.name}</b>
             <small>${RARITY[c.rarity]}</small>
             ${this.rankHtml(c)}
-          </div>
-        </div>
-      </div>`).join('')}</div>
+          </span>
+        </span>
+      </button>`).join('')}</div>
       <p class="pack-hint">Tap each card to flip it</p>`;
     let flipped = 0;
-    stage.querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => {
+    stage.querySelector('.card').focus({ preventScroll: true });
+    stage.querySelectorAll('.card').forEach((el) => el.addEventListener('click', (event) => {
       if (el.classList.contains('flipped')) return;
       el.classList.add('flipped');
+      el.removeAttribute('aria-label');
+      el.setAttribute('aria-disabled', 'true');
+      if (!event.detail) stage.querySelector('.card:not(.flipped)')?.focus({ preventScroll: true });
       const c = cards[Number(el.dataset.i)];
       this.sound.cardFlip();
       setTimeout(() => this.sound.discovery(c.rarity, c.isNew), 180);
@@ -294,8 +304,8 @@ export class Shop {
   rankHtml(c) {
     const r = rankInfo(c.rarity, c.count);
     const head = c.mastered ? 'Mastered!' : c.rankUp ? `Rank up!<br>${r.name}` : r.name;
-    return `<div class="rank-box${c.mastered ? ' gold' : ''}"><em class="rank-head${c.rankUp ? ' up' : ''}">${head}</em>`
-      + `<i class="rank-bar" style="background:linear-gradient(90deg, ${rankStops(c.rarity, c.count, 100, 3, '%')})"></i></div>`;
+    return `<span class="rank-box${c.mastered ? ' gold' : ''}"><em class="rank-head${c.rankUp ? ' up' : ''}">${head}</em>`
+      + `<i class="rank-bar" style="background:linear-gradient(90deg, ${rankStops(c.rarity, c.count, 100, 3, '%')})"></i></span>`;
   }
 
   packDone(biomeId, type, opts = {}) {

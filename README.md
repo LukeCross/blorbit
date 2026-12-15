@@ -121,7 +121,8 @@ Tap your current skin’s icon in the bottom right to pause. Your blob turns to 
 | `M` | Mute/unmute |
 | `-` | Equip the classic blob skin |
 | `1`–`9`, `0` | Equip this galaxy's creature skins, in order (if unlocked) |
-| `Esc` | Close the guide, an offer, the Shop, Collection, galaxy picker, skin picker, Profile or Settings |
+| `Tab` then `Enter` or `Space` | Open a pack, flip a card or inspect a collected find |
+| `Esc` | Cancel a replacement or close the guide, an offer, the Shop, Collection, galaxy picker, skin picker, Profile or Settings |
 
 Pick a galaxy on the title screen to start, or press `Enter` to jump back into the galaxy you were last in or start the offered shared visit. Your stardust, the Collection and the Shop (`B` / `P`) are also available from the title screen, so you can spend stardust before loading a planet.
 
@@ -140,7 +141,7 @@ Pick a galaxy on the title screen to start, or press `Enter` to jump back into t
 - **Master volume:** a slider from 0% to 100% for all sound (the speaker button, or M, still mutes). Saved as `volume`.
 - **Colorblind mode:** swaps meaningful colours to a blue/orange palette that stays distinct for protanopia, deuteranopia and tritanopia. It adds ✓ badges on finished biomes, a pulse on nearly-finished ones and ●/◆/▲/★ markers on uncommon/rare/epic/legendary finds, so nothing relies on colour alone. It also raises secondary text contrast above the WCAG AA guideline of 4.5:1.
 - **Buy me a coffee** (when monetisation is enabled) includes a short note and a big button linking to the Buy Me a Coffee page (also linked at the bottom of the title screen). Set the URL in `index.html` (search for `buymeacoffee.com`).
-- **Export / Import profile** transfers your collection, stardust, skins, companion, XP, settings and regular planets in one JSON file. Temporary visits stay in the original tab. Importing replaces progress on the destination device after confirmation.
+- **Export / Import profile** transfers your collection, stardust, skins, companion, XP, settings and regular planets in one JSON file. Temporary visits stay in the original tab. The game asks before replacing progress on the destination device. Cancel is selected by default.
 - **Reset all progress** asks for confirmation, then clears your profile, unlocks, collection, settings, saved planets in every galaxy and the current visit.
 
 ---
@@ -289,7 +290,7 @@ On small screens the HUD switches to a compact layout:
 - The centred planet panel fits its widest row, with room for the four creature rings. On very narrow or short screens, **Find spot** shows just the compass.
 - Find cards stack upwards from the bottom left, with the newest card level with the skin icon. A compact XP popup sits just above the icon.
 - The skin grid scrolls vertically when it needs more room.
-- Panels open as bottom sheets.
+- Menus open as bottom sheets. The planet finale and short prompts stay centred, with side-by-side actions in landscape and scrolling when needed.
 - The HUD leaves room for the notch and home indicator.
 
 Touch devices also get touch-specific hints instead of keyboard shortcuts.

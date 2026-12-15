@@ -381,9 +381,10 @@ $('find-spot').addEventListener('click', () => {
 const { keys, held, readInput, KEYMAP } = initInput({ $, renderer, tapSteer, save });
 
 window.addEventListener('keydown', (e) => {
+  if ($('replace-dialog').open) return; // leave Escape and Enter to the dialog
   // on the title, Enter jumps back into the galaxy you were last in; everything else waits for a pick
   if (state === 'title') {
-    if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement) && titleReady) enterGalaxy(visiting?.galaxy ?? save.galaxy);
+    if (e.code === 'Enter' && e.target === document.body && titleReady && !isPaused()) enterGalaxy(visiting?.galaxy ?? save.galaxy);
     // the shop and collection work from the title too
     if (e.target instanceof HTMLInputElement) return;
     if (e.code === 'KeyB') toggleBook();
@@ -692,10 +693,31 @@ function returnHome() {
   $('galaxies').classList.add('hidden');
   travelTo(planet.galaxy, () => (state = 'play'), true);
 }
+
+// Handle the choice immediately. A queued close event can arrive after the next prompt opens.
+function confirmReplacement(title, note, action) {
+  const dialog = $('replace-dialog');
+  if (dialog.open) return false;
+  $('replace-title').textContent = title;
+  $('replace-note').textContent = note;
+  $('replace-yes').textContent = action;
+  return new Promise((resolve) => {
+    function finish(confirmed) {
+      dialog.onsubmit = dialog.oncancel = null;
+      resolve(confirmed);
+    }
+    dialog.oncancel = () => finish(false);
+    dialog.onsubmit = (event) => finish(event.submitter === $('replace-yes'));
+    dialog.showModal();
+  });
+}
+
 $('visit-return').addEventListener('click', returnHome);
-$('visit-keep').addEventListener('click', () => {
+$('visit-keep').addEventListener('click', async () => {
   if (!visiting || warping || completed === NUM_REGIONS) return;
-  if (hasSavedPlanet(planet.galaxy) && !confirm('Replace your saved planet in this galaxy? Its unfinished progress will be lost.')) return;
+  if (hasSavedPlanet(planet.galaxy) && !await confirmReplacement(
+    'Replace your saved planet?', 'Keeping this planet will erase your unfinished progress in this galaxy.', 'Replace planet',
+  )) return;
   endVisit();
   savePlanet();
   $('galaxies').classList.add('hidden');
@@ -1036,7 +1058,9 @@ $('import-file').addEventListener('change', async (e) => {
     data = null;
   }
   if (!validProfile(data)) return transferNote("That doesn't look like a Blorbit profile file.");
-  if (!confirm('Import this profile? It replaces all the progress on this device.')) return;
+  if (!await confirmReplacement(
+    'Import this profile?', 'This will replace all your progress, saved planets and settings on this device.', 'Import profile',
+  )) return;
   clearVisit();
   resetting = true; // stop the running game writing the old progress back over the import
   importProfile(data, localStorage);

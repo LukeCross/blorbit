@@ -57,11 +57,21 @@ try {
   }
   assert.ok(await page.evaluate(() => {
     document.getElementById('shop-btn').click();
+    const odds = document.querySelector('#shop .odds');
+    odds.open = true;
     const prices = [...document.querySelectorAll('#shop .buy')];
-    const fit = prices.length && prices.every((b) => b.clientWidth && b.scrollWidth <= b.clientWidth + 1);
+    const fit = odds.scrollWidth <= odds.clientWidth + 1 &&
+      prices.length && prices.every((b) => b.clientWidth && b.scrollWidth <= b.clientWidth + 1);
     window.blorbit.shop.close();
     return fit;
-  }), 'Pack prices fit on a narrow phone');
+  }), 'Pack prices and odds fit on a narrow phone');
+  await page.setViewport({ width: 568, height: 320 });
+  await page.click('#shop-btn');
+  assert.ok(await page.evaluate(() => {
+    const b = document.getElementById('settings-btn').getBoundingClientRect();
+    return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest('#shop');
+  }), 'Title controls stay behind the open shop');
+  await page.click('#shop-close');
   await page.setViewport({ width: 1440, height: 650 });
   assert.ok(await page.evaluate(() => {
     const panel = document.querySelector('.title-card');
@@ -158,13 +168,15 @@ try {
   await page.setViewport({ width: 1024, height: 768 });
   await load(url + '?seed=99');
   await play();
-  page.once('dialog', (dialog) => dialog.dismiss());
-  const keep = () => page.evaluate(() => document.getElementById('visit-keep').click());
-  await page.evaluate(() => document.getElementById('new-planet').click());
-  await keep();
+  await page.click('#new-planet');
+  await page.click('#visit-keep');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'replace-cancel');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#replace-dialog:not([open])');
   assert.equal(JSON.parse(await home()).seed, seed);
-  page.once('dialog', (dialog) => dialog.accept());
-  await keep();
+  await page.click('#visit-keep');
+  await page.click('#replace-yes');
+  await page.waitForFunction(() => !location.search);
   assert.equal(JSON.parse(await home()).seed, 99);
   assert.equal(new URL(page.url()).search, '');
   assert.deepEqual(await page.evaluate(() => {
@@ -263,6 +275,75 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log('Skins button and Profile share the equipped skin independently of companion and avatar');
+
+  await page.setViewport({ width: 568, height: 320 });
+  const visible = (selector) => page.$eval(selector, (el) => {
+    const r = el.getBoundingClientRect();
+    return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight &&
+      el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  });
+  await page.evaluate(() => {
+    const b = window.blorbit;
+    b.shop.open();
+    if (b.ads.enabled) {
+      b.ads.makeVisible = () => {};
+      b.shop.offerFree('meadow');
+    }
+  });
+  if (await page.$('#ad-offer')) {
+    assert.ok(await visible('#ad-watch') && await visible('#ad-no'), 'Both video choices are visible');
+    await page.click('#ad-no');
+  }
+  await page.evaluate(() => window.blorbit.shop.grantFree('meadow'));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('button.card');
+  await page.hover('.card');
+  assert.equal(await page.$eval('.card-inner', (el) => getComputedStyle(el).transform), 'none');
+  for (const key of ['Enter', 'Space', 'Enter']) await page.keyboard.press(key);
+  await page.waitForSelector('#pack-done', { timeout: 5000 });
+  assert.ok(await visible('#pack-done'), 'Pack actions fit in landscape');
+  await page.click('#pack-done');
+  await page.click('#book-btn');
+  await page.focus('#book-grid button.slot');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.$eval('#book-detail', (el) => el.textContent.length));
+  await page.click('#book-close');
+  await page.evaluate(() => {
+    const b = window.blorbit;
+    for (let i = 0; i < 4; i++) b.completeRegion(i);
+  });
+  await page.waitForSelector('#finale:not(.hidden)');
+  await page.evaluate(() => {
+    const option = document.getElementById('finale-galaxy');
+    option.textContent = 'Visit Citylight';
+    option.classList.remove('hidden');
+    document.getElementById('finale-dust').textContent = '1234';
+  });
+  assert.ok(await visible('#finale-menu') && await visible('#next-planet'), 'All finale actions fit in landscape');
+  await page.click('#keep-rolling');
+  console.log('Short-screen actions, reduced motion and keyboard card controls passed');
+
+  await page.click('#settings-btn');
+  const chooseFile = () => page.evaluate(() => {
+    const transfer = new DataTransfer();
+    const save = { ...window.blorbit.save, name: 'Imported Blob' };
+    transfer.items.add(new File([JSON.stringify({ game: 'blorbit', save })], 'profile.json'));
+    const input = document.getElementById('import-file');
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change'));
+  });
+  const originalName = await page.evaluate(() => window.blorbit.save.name);
+  await chooseFile();
+  await page.waitForSelector('#replace-dialog[open]');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#replace-dialog:not([open])');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('blorbit-save-v1')).name), originalName);
+  await chooseFile();
+  await page.waitForSelector('#replace-dialog[open]');
+  await Promise.all([page.waitForNavigation(), page.click('#replace-yes')]);
+  await page.waitForFunction(() => window.blorbit?.save.name === 'Imported Blob');
+  assert.deepEqual(errors, []);
+  console.log('Profile import defaults to Cancel and only replaces progress on confirmation');
 } finally {
   await browser?.close();
   await server.close();
