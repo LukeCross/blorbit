@@ -11,6 +11,7 @@ import { Atmosphere } from './atmosphere.js';
 import { quality, TIERS, detectTier, AutoResolution } from './quality.js';
 import { Planet, NUM_REGIONS } from './planet.js';
 import { Blob } from './blob.js';
+import { Companion } from './companion.js';
 import { Creature } from './creature.js';
 import { Particles } from './particles.js';
 import { Sound } from './audio.js';
@@ -146,6 +147,16 @@ let planet = null;
 let critters = null;
 let stardust = null;
 let creatures = [];
+let companion = null;
+function selectCompanion(id) {
+  if (id && (!CREATURE_IDS.includes(id) || !save.unlocked.includes(id))) return;
+  if (id === save.companion) return;
+  companion?.dispose();
+  companion = null;
+  save.companion = id;
+  persist();
+}
+
 let regions = [];
 let completed = 0;
 let state = 'title'; // title | play | guide | finale
@@ -160,6 +171,7 @@ const CIRC_W = 2 * Math.PI * 23;
 
 function newPlanet(seed = timeSeed(), galaxy = save.galaxy) {
   spotHint.clear();
+  if (companion) companion.group.visible = companion.shadow.visible = false;
   planet?.dispose();
   critters?.dispose();
   stardust?.dispose();
@@ -602,6 +614,8 @@ function backToMenu() {
   held.clear();
   Object.keys(keys).forEach((k) => (keys[k] = false));
   spotHint.clear();
+  companion?.dispose();
+  companion = null;
   state = 'title';
   document.body.classList.add('on-title');
   showTitleGalaxies();
@@ -748,6 +762,7 @@ function completePatch(k, silent = false) {
   savePlanet();
   updateBookCount();
   updateGoalHint();
+  companion?.celebrate();
   sound.patchPing(ping);
   blob.jiggle(0.8);
   rig.kick(2.5);
@@ -1014,7 +1029,7 @@ $('reset-yes').addEventListener('click', () => {
 // ---------------------------------------------------------------- profile
 
 const currentGalaxy = () => planet?.galaxy ?? save.galaxy;
-const { closeProfile, renderProfile } = initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel });
+const { closeProfile, renderProfile } = initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel, selectCompanion });
 
 // ---------------------------------------------------------------- shop
 
@@ -1086,7 +1101,10 @@ function completeRegion(i, delay = 0) {
     if (unlocked) {
       sound.unlock();
       $('skins').querySelector(`[data-id="${r.id}"]`)?.classList.add('fresh');
-      toast(`${skin.emoji} ${r.biome.name} restored!<small>${cap(r.id)} woke up. New skin unlocked: press ${skinKey(r.id)} to wear it</small>`);
+      const note = save.companion === r.id ? 'Your first companion! Change friends in Profile.'
+        : coarse.matches ? 'Wear their skin below or choose them as your companion in Profile.'
+        : `Press ${skinKey(r.id)} to wear this skin or choose a companion in Profile.`;
+      toast(`${skin.emoji} ${r.biome.name} restored!<small>${cap(r.id)} woke up. ${note}</small>`);
     } else {
       toast(`${skin.emoji} ${r.biome.name} restored!<small>${completed} of ${NUM_REGIONS} friends woken</small>`);
     }
@@ -1340,7 +1358,13 @@ function frame(nowMs) {
   atmosphere.pixelRatio = renderer.getPixelRatio();
   atmosphere.update(dt, blob.position);
   $('find-spot').classList.toggle('hidden', completed === NUM_REGIONS);
-  if (state === 'play' && !paused) spotHint.update(planet, dt);
+  if (state === 'play' && !paused) {
+    spotHint.update(planet, dt);
+    if (save.companion) {
+      companion ??= new Companion(scene, save.companion);
+      companion.update(dt, planet, blob, spotHint.direction);
+    }
+  }
   updateUI(realDt);
   if (TIERS[quality.tier].post) composer.render();
   else renderer.render(scene, camera);
@@ -1379,4 +1403,4 @@ document.addEventListener('click', (e) => e.target.closest?.('a[href*="buymeacof
 // handy for debugging from the console
 refreshDust();
 refreshLevel();
-window.blorbit = { atmosphere, shop, ads, save, newPlanet, travelTo, enterGalaxy, planetKey, galaxyOf: galaxyOfBiome, CAM: rig.CAM, camera, backdrop, planet: () => planet, rollFind, addXp, toggleBook, completeRegion, completePatch, buildSkinBar, blob, sound, keys };
+window.blorbit = { atmosphere, shop, ads, save, newPlanet, travelTo, enterGalaxy, planetKey, galaxyOf: galaxyOfBiome, CAM: rig.CAM, camera, backdrop, planet: () => planet, companion: () => companion, rollFind, addXp, toggleBook, completeRegion, completePatch, buildSkinBar, blob, sound, keys };

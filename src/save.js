@@ -1,6 +1,7 @@
 import { GALAXIES, GALAXY_IDS, isGalaxyUnlocked } from './galaxies.js';
 import { cleanShowcase, estimateXp } from './collection.js';
 import { track } from './analytics.js';
+import { CREATURE_IDS } from './skins.js';
 import { blobName } from './names.js';
 
 export const SAVE_KEY = 'blorbit-save-v1';
@@ -31,6 +32,9 @@ export function loadSave(storage) {
   save.seenGalaxies ??= ['wild'];
   // profile: a random silly name to start with, and no avatar until the player picks one of their skins
   save.name ??= blobName();
+  // Older profiles have an unlock order but no companion field. An explicit null means travel solo.
+  if (save.companion === undefined) save.companion = save.unlocked.find((id) => CREATURE_IDS.includes(id));
+  if (!CREATURE_IDS.includes(save.companion) || !save.unlocked.includes(save.companion)) save.companion = null;
   if (!save.unlocked.includes(save.avatar)) save.avatar = null;
   save.xp ??= estimateXp(save); // saves from before levels get a head start from what they've already done
   save.showcase = cleanShowcase(save); // three favourite finds, as save keys (null = empty slot)

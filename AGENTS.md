@@ -60,7 +60,7 @@ src/camera.js  Camera rig, shakes, zoom and orbits
 src/motion.js  Live reduced motion preference (System/On/Off)
 src/travel.js  Galaxy cards and shared link handling
 src/book.js    Collection book, tabs and rank bars
-src/profile.js Profile panel, level card, name, avatar, showcase, stats and sharing
+src/profile.js Profile panel, level card, name, avatar, companion picker, showcase, stats and sharing
 tests/         Node game and production build regression tests
 src/spotHint.js  Find spot (F or the HUD compass). Selects the nearest unpainted spot vertex and projects a tangent direction for ten seconds of play. No saved state.
 src/planet.js  Icosphere terrain (terrain() switch), biome layout, patches ("spots"), slime painting, GLSL ground shader, prop layers
@@ -69,7 +69,8 @@ src/biomes.js  BIOMES: terrain, colours, props, critters, particles, patches, fi
 src/props.js   PROP_KINDS: procedural low-poly prop models (instanced)
 src/propLight.js  Baked vertex shading and the wind shader for restored plants
 src/skins.js   SKINS (one per creature) and buildAccessories(): the creature's features
-src/creature.js  Sleeping/waking creature placed in each biome (uses skins)
+src/creature.js  Resident creatures and the shared creature model and sleep sprite
+src/companion.js  One optional travelling companion. Reuses the active Find spot bearing and has no effects on painting, loot or XP.
 src/critters.js  Instanced wandering critters (KINDS)
 src/buffers.js   Upload the live prefix of a critter or particle attribute
 src/atmosphere.js  Per-galaxy look: ATMOSPHERES (space colours, light, signature weather), BIOME_WEATHER overrides, Weather (one cheap particle draw call)
@@ -92,10 +93,11 @@ public/        Static files: og-image.png (share image, also the About hero), fa
 Key facts:
 - A **planet** picks **4 biomes** (`NUM_REGIONS = 4` in `planet.js`) from one galaxy. Planets are deterministic from `seed + galaxy`; each planet only shuffles its own galaxy's biome list, so **adding a galaxy never changes existing planets** (but adding/removing a biome inside an existing galaxy does).
 - Saves: main save `blorbit-save-v1` (stardust, skins, finds, settings, profile `name`/`avatar`/`showcase` (three find keys), `xp` (total; level and find ranks are derived, never stored), current galaxy, restored counts, `unlocked` creature ids, `seenGalaxies`, `adUnlocked`, `guideSeen`, `spotsDone` (spots restored ever; the first-time guide and bolder spot rings use them, see `GUIDE_SPOTS` in `save.js`)); one planet save per galaxy `blorbit-planet-v1:<galaxy>`.
+- `save.companion` is an awakened creature id or null for solo play. The first unlock selects a companion in `progression.js`. For older saves with no field, `save.js` picks the first creature in unlock order. Preserve explicit null across reloads and later unlocks. Profile changes are independent of avatar and equipped skin.
 - Shared links use `sessionStorage` key `blorbit-visit-v1` for a temporary planet. Only Keep this planet can replace an unfinished regular save. Profile rewards still persist immediately. Save rewards before scheduling sounds and animations. The profile setting `motion` is `system` (default), `on` or `off`.
 - Galaxy unlock: `unlockedBy` (previous galaxy id) + `unlockAt` (0.8 = 80% of that galaxy's creatures woken). The chain today is a straight line. Players can also unlock one by watching a rewarded video (`save.adUnlocked`).
 - Unknown galaxy ids fall back to `'wild'` in `save.js` and `book.js` (`save.galaxy`, `bookTab`, planet-save migration). Don't change those.
-- `window.blorbit` (bottom of `main.js`) exposes `save, newPlanet, travelTo, enterGalaxy, planet(), completeRegion(i), completePatch(k), buildSkinBar(), rollFind(biome, dir), addXp(save, n), galaxyOf(biomeId), blob, sound, shop, ...` for scripts.
+- `window.blorbit` (bottom of `main.js`) exposes `save, newPlanet, travelTo, enterGalaxy, planet(), companion(), completeRegion(i), completePatch(k), buildSkinBar(), rollFind(biome, dir), addXp(save, n), galaxyOf(biomeId), blob, sound, shop, ...` for scripts.
 
 ---
 
@@ -192,7 +194,8 @@ Add kinds to `PROP_KINDS` before the closing `};` (above `NO_DEAD`). Shape: `{ s
 2. Add the id to `CREATURE_IDS`.
 3. Add it to `BODY_STYLE` (`fur`, `soft`, `gloss`, `gummy`) so the body material matches.
 4. Add an `if (id === '...') { ... }` branch inside `buildAccessories` (before the final `g.userData.animate = ...`). Helpers: `mesh`, `sphere`, `roundedCone`, `taperedTube` + `tubeGroup`, `onSurface`, `surfacePatch`, `gradient`; push per-frame motion with `anims.push((t) => ...)`. Model in unit-sphere space: body radius 1, +y up, +z forward; eyes sit on top of surface patches.
-5. Gotcha: `mesh.scale.set(...)` returns a Vector3, not the mesh. Create the mesh in a const, set the scale, then `g.add(it)`.
+5. Choose a movement style in `src/companion.js` if the creature flies, floats, hops or slides. Other creatures waddle.
+6. Gotcha: `mesh.scale.set(...)` returns a Vector3, not the mesh. Create the mesh in a const, set the scale, then `g.add(it)`.
 
 ### 6.5 `src/critters.js` (only if you need a new critter)
 Add to `KINDS` (`flying`, `speed`, `hover`, `turn`, `build()` returning `{ g, wings?, glow? }`). `fish` is a jumper that leaps out of water; use a flying critter for things that swim around. Flying critters gather briefly on restoration and disperse. Awake creatures watch the blob, greet a matching skin and nod at passing critters. Each species is built once and instanced. Bake rigid transforms into the geometries and use the wings helper for flapping parts. Give the kind a `palette` and use `TINT` for parts that vary in colour per animal.
@@ -241,7 +244,7 @@ grep -rnE "[0-9]+ biomes|[0-9]+ galaxies|[0-9]+ cards|biome definitions" index.h
 2. Start the dev server: `npx vite --port 5173 &` (kill it afterwards: `pkill -f "vite --port 5173"`).
 3. **Render each new biome**, before and after restoring: `BIOME=<id> node scripts/biome.mjs` writes `/tmp/blorbit-<id>-dead.png` and `-restored.png` (~15s each; run biomes in parallel with `&` + `wait`). Look at them. A `[pageerror]` line means a runtime error. Auto uses Smooth materials and adjusts the 3D pixel ratio from 0.7 to 1.25 during play, capped at device resolution. It can reduce weather and distant critters under sustained load. Set `quality: 'smooth'` in test saves for fixed resolution. The 3D background targets 12 fps in the Shop, Collection, Settings and Profile.
 4. Check the **title screen** with all galaxy cards at several widths (see 6.9), and the shop/collection tabs (`#shop .galaxy-tabs`, `#book .galaxy-tabs`).
-5. With the dev server running, `node scripts/spot-hint.mjs` checks the last spot, reduced motion and HUD layout and writes desktop and phone screenshots to `/tmp/blorbit-hint-*.png`.
+5. Run `node scripts/companion.mjs` against the dev server to check first unlock, Profile selection, following, reactions, naps and travel. Screenshots go to `/tmp/blorbit-companion-*.png`. With the dev server running, `node scripts/spot-hint.mjs` checks the last spot, reduced motion and HUD layout and writes desktop and phone screenshots to `/tmp/blorbit-hint-*.png`.
 6. Other helpers in `scripts/` (many are older, galaxy-specific regression checks): `galaxycheck.mjs`, `shot.mjs`, `mobilecheck.mjs [portrait|landscape]`, `propbooth.mjs` (props restored vs withered), `creaturebooth.mjs` / `skinbooth.mjs` (creature skins up close), `shopcheck.mjs`, `resetcheck.mjs`, `consentcheck.mjs`, `accesscheck.mjs`. Read each file's header comment for usage.
 7. Honest reporting: say what you rendered and what you did not (sound, close-up skins, real devices).
 

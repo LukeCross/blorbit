@@ -29,6 +29,7 @@ export function createSpotHint(svg, button, blob, camera) {
   const trail = svg.querySelector('.trail');
   const stars = trail.querySelectorAll('use');
   const arrow = trail.querySelector('.pointer');
+  const direction = new THREE.Vector3();
   const target = new THREE.Vector3(), step = new THREE.Vector3(), origin = new THREE.Vector3();
   let patch, vertex, age;
 
@@ -56,7 +57,8 @@ export function createSpotHint(svg, button, blob, camera) {
     }
     planet.dirOf(vertex, target);
     origin.copy(blob.position).project(camera);
-    bearing(blob.p, target, blob.f, step).add(blob.position).project(camera);
+    bearing(blob.p, target, blob.f, direction);
+    step.copy(direction).add(blob.position).project(camera);
     const x = (origin.x + 1) * innerWidth / 2, y = (1 - origin.y) * innerHeight / 2;
     const angle = Math.atan2((origin.y - step.y) * innerHeight, (step.x - origin.x) * innerWidth);
     const unit = innerHeight * camera.projectionMatrix.elements[5] / (2 * blob.position.distanceTo(camera.position));
@@ -84,5 +86,5 @@ export function createSpotHint(svg, button, blob, camera) {
   }
 
   clear();
-  return { show, update, clear };
+  return { show, update, clear, get direction() { return patch ? direction : null; } };
 }

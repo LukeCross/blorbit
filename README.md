@@ -94,6 +94,11 @@ Duplicates count too: every find climbs five ranks as you collect copies: *Found
 ### Free packs (and galaxies) from videos
 Each biome row in the shop has a **🎬 Free** button. Tapping it asks *"Free Card pack?"*, shows what you'll get and the odds, and plays a short rewarded video only if you choose **Watch video**. If you watch to the end, you get a free Card pack for that biome. If you skip, nothing happens and you can try again. There's no limit on how many you can watch. Videos come from Google Ad Manager (see [Rewarded video ads](#rewarded-video-ads-google-ad-manager) below).
 
+### Creature companions
+The first creature you wake joins you automatically. If you've already woken creatures, your first one comes along. In **Profile → Companion**, tap their name to pick any awakened friend or **None** to travel solo. Your choice follows you across galaxies and is saved independently of your skin and avatar.
+
+Bunnies hop, moths flutter and ghosts float beside you. Stop for a moment and your companion may investigate something growing nearby. Stay still longer and they'll curl up for a nap. They celebrate when you clear a spot or put on their matching skin. Tap **Find spot** to have them lead the way beside the arrow. They never need feeding and leave the painting and collecting to you.
+
 ### Skins
 You start as the classic water blob. Each creature you wake becomes a skin with its own body colour and accessories: ears, shells, spines, antennae and more. All the features tumble with the blob as it rolls.
 
@@ -300,7 +305,7 @@ src/
   camera.js         Follow camera, orbit and camera effects
   motion.js         System preference and reduced motion overrides
   book.js           Collection book and rank legend
-  profile.js        Profile, avatar, showcase and sharing
+  profile.js        Profile, avatar, companion picker, showcase and sharing
   travel.js         Galaxy cards and shared planet links
   spotHint.js       Unfinished spot selection and the directional sparkle trail
   planet.js         Icosphere terrain, biome layout, spots, slime painting, prop layers
@@ -310,7 +315,8 @@ src/
   propLight.js      Baked prop shading and plant sway
   blob.js           The player blob: movement, rolling, jelly shader, squash and stretch
   skins.js          Creature skins: accessories, body materials, eyes
-  creature.js       Sleeping/waking creatures on each biome
+  creature.js       Resident creatures and the shared creature model
+  companion.js      Companion movement, curiosity, guidance, reactions and naps
   critters.js       Wandering ambient critters
   particles.js      Ambient particle systems
   buffers.js        Partial GPU uploads for critters and particles

@@ -18,10 +18,24 @@ function getZTexture() {
   return zTexture;
 }
 
+export function sleepSprite() {
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: getZTexture(), transparent: true, depthWrite: false }));
+}
+
 const GREY = new THREE.Color(0x77707e);
 const tmp = new THREE.Color();
 const basis = new THREE.Matrix4();
 const local = new THREE.Vector3();
+
+// Resident creatures and travelling companions share the same faces and features.
+export function creatureModel(id, small = false) {
+  const model = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, small ? 24 : 40, small ? 16 : 28), bodyMaterial(id));
+  const accessories = buildAccessories(id);
+  const eyes = buildEyes(!!SKINS[id].eyeLift);
+  model.add(body, accessories, eyes);
+  return { model, accessories, eyes };
+}
 
 // A sleeping creature curled up in the middle of its region. Wakes when the region blooms.
 export class Creature {
@@ -51,20 +65,14 @@ export class Creature {
     this.group.matrixWorldNeedsUpdate = true;
 
     this.yaw = new THREE.Group();
-    this.model = new THREE.Group();
+    const { model, accessories, eyes } = creatureModel(id);
+    this.model = model;
+    this.accessories = accessories;
+    this.eyes = eyes;
     this.model.scale.setScalar(this.size);
     this.yaw.add(this.model);
     this.group.add(this.yaw);
 
-    const skin = SKINS[id];
-    this.model.add(new THREE.Mesh(
-      new THREE.SphereGeometry(1, 40, 28),
-      bodyMaterial(id),
-    ));
-    this.accessories = buildAccessories(id);
-    this.model.add(this.accessories);
-    this.eyes = buildEyes(!!skin.eyeLift);
-    this.model.add(this.eyes);
     this.eyes.userData.setOpen(0);
 
     // remember true colours so we can fade from grey
@@ -106,7 +114,7 @@ export class Creature {
   }
 
   spawnZ() {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: getZTexture(), transparent: true, depthWrite: false }));
+    const s = sleepSprite();
     s.position.set(0.3, 0.9, 0);
     s.scale.setScalar(0.3);
     s.userData.age = 0;

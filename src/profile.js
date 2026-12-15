@@ -6,7 +6,7 @@ import { levelInfo, levelTitle } from './xp.js';
 import { galaxyTabs, renderKeepingTabs } from './shop.js';
 import { blobName } from './names.js';
 
-export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel }) {
+export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies, refreshLevel, selectCompanion }) {
   const avatarHtml = () => (save.avatar ? SKINS[save.avatar].emoji : '');
   function showAvatar(el) {
     el.textContent = avatarHtml();
@@ -25,7 +25,36 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
     $('profile').classList.add('hidden');
     $('share-box').classList.add('hidden');
     pickSlot = null;
+    showCompanions(false);
   }
+
+  function showCompanions(open) {
+    $('companion-picker').classList.toggle('hidden', !open);
+    $('companion-toggle').setAttribute('aria-expanded', open);
+  }
+  function renderCompanions(mine) {
+    const id = save.companion;
+    const label = (key) => SKINS[key].name.replace(/ Blob$/, '');
+    $('companion-toggle').classList.toggle('hidden', !mine.length);
+    $('companion-toggle').textContent = id ? `${SKINS[id].emoji} ${label(id)}` : 'Choose';
+    $('companion-note').textContent = !mine.length ? 'The first creature you wake will join you on your travels.'
+      : id ? 'Your friend leads the way when you use Find spot. Tap their name to switch or choose None.'
+      : 'Bring an awakened friend along. You can wear any skin you like.';
+    $('companion-picker').innerHTML = [null, ...mine].map((key) => {
+      const name = key ? label(key) : 'None';
+      return `<button class="${key ? '' : 'none'} ${key === id ? 'active' : ''}" data-id="${key || ''}" aria-pressed="${key === id}" title="${name}" aria-label="${name}">${key ? SKINS[key].emoji : name}</button>`;
+    }).join('');
+  }
+  $('companion-toggle').addEventListener('click', () => showCompanions($('companion-picker').classList.contains('hidden')));
+  $('companion-picker').addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    selectCompanion(button.dataset.id || null);
+    renderCompanions(CREATURE_IDS.filter((id) => save.unlocked.includes(id)));
+    showCompanions(false);
+    $('companion-toggle').focus({ preventScroll: true });
+  });
+
   function renderProfile() {
     $('profile-name').textContent = save.name;
     const { level, into, need, frac } = levelInfo(save.xp);
@@ -35,6 +64,7 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
     renderShowcase();
     // Classic Goo is always yours, so only creature skins count (across every galaxy)
     const mine = CREATURE_IDS.filter((id) => save.unlocked.includes(id));
+    renderCompanions(mine);
     const picks = ['classic', ...mine];
     $('avatar-picker').innerHTML = `<button class="none ${save.avatar ? '' : 'active'}" data-id="" role="radio" aria-checked="${!save.avatar}" title="No avatar">None</button>`
       + picks.map((id) => `<button class="${save.avatar === id ? 'active' : ''}" data-id="${id}" role="radio" aria-checked="${save.avatar === id}" title="${SKINS[id].name}">${SKINS[id].emoji}</button>`).join('');
