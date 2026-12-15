@@ -16,6 +16,35 @@ try {
   await page.setViewport({ width: 1280, height: 800 });
   await page.goto('http://localhost:5173/?seed=12345', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.blorbit && !document.getElementById('loader'));
+  // Roll straight across a wide spot with unpainted ground on both sides.
+  // Use a separate paint mask so the last-spot check still starts fresh.
+  const turns = await page.evaluate(async () => {
+    const { createSpotHint } = await import('/src/spotHint.js');
+    const b = window.blorbit, planet = Object.create(b.planet());
+    const pond = planet.patches.find((p) => p.name === 'The pond');
+    planet.patches = planet.patches.map((p) => p === pond ? p : { ...p, done: 0 });
+    planet.painted = new Uint8Array(planet.count);
+    const axis = pond.center.clone().cross(b.blob.f).normalize();
+    const blob = { ...b.blob, p: pond.center.clone(), position: pond.center.clone() };
+    const svg = document.querySelector('#spot-hint').cloneNode(true);
+    const hint = createSpotHint(svg, document.createElement('button'), blob, b.camera);
+    const dir = pond.center.clone(), brush = Math.cos(1.3 / planet.R);
+    let previous, peak = 0, total = 0;
+    for (let frame = 0; frame < 180; frame++) {
+      blob.p.copy(pond.center).applyAxisAngle(axis, (frame * blob.maxSpeed / 60 - 5) / planet.R);
+      blob.position.copy(blob.p).multiplyScalar(planet.R + blob.radius);
+      for (const i of pond.verts) if (blob.p.dot(planet.dirOf(i, dir)) >= brush) planet.painted[i] = 1;
+      if (!frame) hint.show(planet);
+      hint.update(planet, 1 / 60);
+      const turn = previous ? previous.angleTo(hint.direction) : 0;
+      peak = Math.max(peak, turn);
+      total += turn;
+      previous = hint.direction.clone();
+    }
+    return { peak, total };
+  });
+  assert.ok(turns.peak < 0.12, 'arrow snapped between frames');
+  assert.ok(turns.total > 1 && turns.total < 2 * Math.PI, 'arrow should turn back towards missed ground without oscillating');
   const last = await page.evaluate(() => {
     const b = window.blorbit, p = b.planet();
     b.enterGalaxy('wild');
@@ -45,7 +74,7 @@ try {
   await page.waitForSelector('#spot-hint.hidden');
   await page.waitForSelector('#find-spot.hidden');
   assert.deepEqual(errors, []);
-  console.log('Last spot, keyboard, button, reduced motion, completion and responsive layout passed');
+  console.log('Close approach, last spot, keyboard, button, reduced motion, completion and responsive layout passed');
 } finally {
   await browser.close();
 }

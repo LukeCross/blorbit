@@ -50,7 +50,7 @@ Every planet is split into **4 biomes**, picked at random from its galaxy:
 
 Each biome has its own terrain, colours, sky tint, props, critters, ambient particles and soundscape. It's also scattered with smaller named **spots**, like a flower bed, an old dirt road, an oasis or a frozen lake. Cover 93% of a spot to clear it. You'll hear a chime, see a burst of nature and earn a collectible card plus XP.
 
-**Looking for the last spot?** Tap **Find spot** (the compass next to the creature rings) or press **F**. A ring of light spreads from your blob and a trail of sparkles points towards the nearest unfinished spot, even on the other side of the planet. Follow the arrow as you turn. It tracks the parts you missed for up to ten seconds. You can ask again at any time. With Reduce motion on, the ring and drifting animation are skipped.
+**Looking for the last spot?** Tap **Find spot** (the compass next to the creature rings) or press **F**. A ring of light spreads from your blob and a trail of sparkles points towards the nearest unfinished spot, even on the other side of the planet. As you paint, the arrow follows the edge of your trail towards the parts you missed. The hint lasts up to ten seconds. You can ask again at any time. With Reduce motion on, the ring and drifting animation are skipped.
 
 Clear every spot or paint 97% of the biome to restore it. At 97%, any remaining spots fill in automatically without individual spot rewards. Its sleeping creature wakes up, and you unlock that creature as a **skin** for your blob. Stop nearby to see them tilt their head, or come back wearing their skin for a little double bounce. Watch for flying critters circling a freshly restored spot before they spread out.
 
@@ -97,7 +97,7 @@ Where rewarded videos are available, each biome row in the shop has a **🎬 Fre
 ### Creature companions
 The first creature you wake joins you automatically. If you've already woken creatures, your first one comes along. In **Profile → Companion**, tap their name to pick any awakened friend or **None** to travel solo. Your choice follows you across galaxies and is saved independently of your skin and avatar.
 
-Bunnies hop, moths flutter and ghosts float beside you. Stop for a moment and your companion may investigate something growing nearby. Stay still longer and they'll curl up for a nap. They celebrate when you clear a spot or put on their matching skin. Tap **Find spot** to have them lead the way beside the arrow. They never need feeding and leave the painting and collecting to you.
+Your companion follows your trail around bends, even when you roll backwards. Bunnies hop, moths flutter and ghosts float. Stop for a moment and your companion may investigate something growing nearby. Stay still longer and they'll curl up for a nap. They celebrate when you clear a spot or put on their matching skin. Tap **Find spot** to have them lead the way beside the arrow. They never need feeding and leave the painting and collecting to you.
 
 ### Skins
 You start as the classic water blob. Each creature you wake becomes a skin with its own body colour and accessories: ears, shells, spines, antennae and more. All the features tumble with the blob as it rolls.
@@ -130,7 +130,7 @@ Pick a galaxy on the title screen to start, or press `Enter` to jump back into t
 - Swipe the skin strip at the bottom to browse and equip skins.
 
 ### Settings
-- **Reduce motion** follows your device by default (*System*). Choose *On* or *Off* to override it. It stops camera shake, zoom kicks, brief slowdowns, flashes, swaying plants and UI animations, and reduces particle bursts.
+- **Reduce motion** follows your device by default (*System*). Choose *On* or *Off* to override it. It stops camera shake, zoom kicks, brief slowdowns, flashes, swaying plants and UI animations, and reduces particle bursts. The letters on the title screen stay still and the blob in the “o” stops blinking.
 - **Graphics:** *Auto* (default), *Smooth* or *Pretty*. See [Performance](#performance) below.
 - **Touch controls** (touch devices only): *Tap sides* or *Joystick*.
 - **How to play:** Choose *Show guide* to replay the first-time guide or *About Blorbit* to open the full instructions in a new tab.
@@ -178,12 +178,16 @@ The site lives at **https://blorbit.io**, and the build is set up for search eng
 
 - **Page details:** every page (`index.html`, `about.html`, `privacy.html`) has a descriptive title, a meta description and a canonical link to its blorbit.io address. The canonical link stops `?seed=` links and the old github.io address counting as duplicates.
 - **Link previews:** Open Graph and Twitter card tags use `public/og-image.png` (1200×630), so links shared on Discord, Reddit, X, iMessage and WhatsApp show a picture.
-- **Icons:** `public/favicon.svg`, an Apple touch icon, and `public/site.webmanifest` with 192px and 512px icons, for "Add to Home Screen".
+- **Icons:** The favicon and home-screen icons use the smiling mint blob from the “o” in Blorbit. The Apple touch icon is 180px and `public/site.webmanifest` lists 192px and 512px maskable PNGs.
 - **Structured data:** a JSON-LD block marks the game page as a free, single-player web-browser video game.
 - **`robots.txt` and `sitemap.xml`:** generated at build time, listing every page with the build date. The `SITE` and `PAGES` values in `vite.config.js` control them.
 - **About & how to play page:** `about.html` gives search engines real text to rank, and is linked from the title screen and Settings.
 
-**Regenerating the share image:** with the dev server running, run `node scripts/og/capture.mjs`, which photographs a fully restored planet, then copy the frame you like to `scripts/og/planet.png` and run `node scripts/og/compose.mjs`. The layout is in `scripts/og/compose.html`. To redraw the icons after editing `public/favicon.svg`, run `node scripts/og/icons.mjs`.
+**Regenerating the share image**
+
+With the dev server running, use `node scripts/og/compose.mjs` to rebuild the share image and About page hero from `public/logo.webp` and `scripts/og/planet.png`. The layout is in `scripts/og/compose.html`. For a new planet photo, first run `node scripts/og/capture.mjs` and copy your favourite frame to `scripts/og/planet.png`.
+
+To rebuild the three home-screen icons after editing `public/favicon.svg`, run `node scripts/og/icons.mjs`. The script adds the lilac background and sparkles.
 
 **After the first deploy to blorbit.io:**
 1. **Google Search Console** ([search.google.com/search-console](https://search.google.com/search-console)):
@@ -244,7 +248,7 @@ You can also build locally with them set, e.g. `VITE_GAM_REWARDED_UNIT=/1234567/
 - **localStorage** for your profile and regular planets, and **sessionStorage** for shared visits in the current tab.
 - **Puppeteer** (dev only) for automated headless screenshot checks of the game on desktop and mobile viewports, and for rendering the social advert (which also uses `ffmpeg`).
 
-The game generates its 3D models, textures and sounds in code. The interface also uses bundled fonts, icons and guide screenshots.
+The game generates its 3D models, textures and sounds in code. The interface also uses bundled fonts, icons, guide screenshots and a sprite sheet for the Blorbit logo.
 
 ### The planet
 - The planet is a finely subdivided **icosphere** (about 32k vertices). Hills, dunes, basins, peaks and volcanoes come from layered, seeded **3D value noise**.
@@ -337,7 +341,7 @@ src/
   debug.js          The `?debug` on-screen GPU/shader/emoji font panel
   emoji.css         Generated @font-face rules for the self-hosted emoji font
   emojifont.js      Points Safari 27+ at the emoji font build it can draw
-public/             Share image, icons, manifest, guide screenshots and bundled emoji fonts
+public/             Share image, logo.webp, icons, manifest, guide screenshots and bundled emoji fonts
 tests/              Node tests for game rules, saves and production builds
 scripts/            Browser checks, screenshots, emoji font tooling, share image and social advert
 ```

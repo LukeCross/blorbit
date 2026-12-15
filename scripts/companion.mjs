@@ -99,14 +99,37 @@ try {
     return b.companion().id === first && JSON.parse(localStorage.getItem('blorbit-save-v1')).companion === first;
   }));
   console.log('First companion joined');
-  await page.evaluate(() => { window.blorbit.keys.up = window.blorbit.keys.right = true; });
-  await page.waitForFunction(() => window.blorbit.blob.speed > 2);
+  await page.evaluate(() => { window.blorbit.keys.up = true; });
+  await page.waitForFunction(() => window.blorbit.blob.distance > 3);
+  await shot('following');
+  await page.evaluate(() => { window.blorbit.keys.right = true; });
+  await page.waitForFunction(() => window.blorbit.blob.turnVel > 2);
   await page.evaluate(() => { window.blorbit.keys.up = window.blorbit.keys.right = false; });
   assert.ok(await page.evaluate(() => {
     const b = window.blorbit;
     const distance = b.companion().dir.angleTo(b.blob.p) * b.planet().R;
     return distance > 1.39 && distance < 4;
   }));
+  await page.evaluate(() => {
+    const b = window.blorbit, c = b.companion(), planet = b.planet(), blob = b.blob;
+    // At steady speed we know exactly which earlier frame the companion should reach.
+    for (const [speed, fps] of [[3.6, 60], [-2, 30]]) {
+      const history = [], delay = Math.round(1.8 * fps / Math.abs(speed));
+      blob.speed = speed;
+      blob.turnVel = 0;
+      for (let i = 0; i < 6 * fps; i++) {
+        const steer = i < 2 * fps || i >= 4 * fps ? 0 : i < 3 * fps ? 0.6 : -0.6;
+        blob.update(1 / fps, steer, speed / (blob.maxSpeed * (speed < 0 ? 0.6 : 1)), i / fps, planet, []);
+        history.push(blob.p.clone());
+        c.update(1 / fps, planet, blob, null);
+        if (!(c.dir.angleTo(blob.p) * planet.R >= 1.39)) throw Error('Companion crossed the blob');
+        if (i < 2 * fps) continue;
+        const error = history[i - delay].angleTo(c.dir) * planet.R;
+        if (!(error < 0.01)) throw Error(`Off the trail by ${error} at speed ${speed}, frame ${i}`);
+      }
+    }
+  });
+  console.log('Companion followed both bends and doubled back safely');
   assert.deepEqual(errors, []);
   console.log('Phone picker, Find spot, travel, switching and None passed');
 } finally {

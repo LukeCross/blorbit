@@ -29,9 +29,9 @@ export function createSpotHint(svg, button, blob, camera) {
   const trail = svg.querySelector('.trail');
   const stars = trail.querySelectorAll('use');
   const arrow = trail.querySelector('.pointer');
-  const direction = new THREE.Vector3();
+  const direction = new THREE.Vector3(), desired = new THREE.Vector3();
   const target = new THREE.Vector3(), step = new THREE.Vector3(), origin = new THREE.Vector3();
-  let patch, vertex, age;
+  let patch, vertex, age, distance;
 
   function clear() {
     patch = null;
@@ -43,6 +43,9 @@ export function createSpotHint(svg, button, blob, camera) {
     vertex = nearestUnpainted(planet, blob.p);
     if (vertex < 0) return clear();
     patch = planet.patches[planet.patchId[vertex]];
+    planet.dirOf(vertex, target);
+    bearing(blob.p, target, blob.f, direction);
+    distance = blob.p.angleTo(target) * planet.R;
     age = 0;
     button.classList.add('guiding');
   }
@@ -52,19 +55,28 @@ export function createSpotHint(svg, button, blob, camera) {
     age += dt;
     if (age >= 10 || patch.done >= 0) return clear();
     if (planet.painted[vertex]) {
-      vertex = nearestUnpainted(planet, blob.p, [patch]);
+      // Follow the edge we just painted. Searching from the blob again
+      // can swap sides of the brush every frame.
+      vertex = nearestUnpainted(planet, target, [patch]);
       if (vertex < 0) return clear();
+      planet.dirOf(vertex, target);
     }
-    planet.dirOf(vertex, target);
+    // Turn on the tangent plane so the arrow and companion agree, even
+    // when the next bit of unpainted ground is directly behind us.
+    bearing(blob.p, target, blob.f, desired);
+    direction.projectOnPlane(blob.p).normalize();
+    const turn = Math.atan2(step.crossVectors(direction, desired).dot(blob.p), direction.dot(desired));
+    const ease = 1 - Math.exp(-dt * 12);
+    direction.applyAxisAngle(blob.p, THREE.MathUtils.clamp(turn * ease, -6 * dt, 6 * dt));
+    distance += (blob.p.angleTo(target) * planet.R - distance) * ease;
+
     origin.copy(blob.position).project(camera);
-    bearing(blob.p, target, blob.f, direction);
     step.copy(direction).add(blob.position).project(camera);
     const x = (origin.x + 1) * innerWidth / 2, y = (1 - origin.y) * innerHeight / 2;
     const angle = Math.atan2((origin.y - step.y) * innerHeight, (step.x - origin.x) * innerWidth);
     const unit = innerHeight * camera.projectionMatrix.elements[5] / (2 * blob.position.distanceTo(camera.position));
     const start = blob.radius * unit + 4;
-    const distance = blob.p.angleTo(target) * planet.R * unit;
-    const end = Math.max(start + 20, Math.min(distance, innerWidth * 0.32, innerHeight * 0.22));
+    const end = Math.max(start + 20, Math.min(distance * unit, innerWidth * 0.32, innerHeight * 0.22));
 
     svg.classList.remove('hidden');
     trail.setAttribute('transform', `translate(${x} ${y}) rotate(${angle * 180 / Math.PI})`);

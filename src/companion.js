@@ -8,6 +8,7 @@ const floaters = new Set(['ghost', 'witch', 'jellyfish', 'pufferfish', 'squid', 
 const hoppers = new Set(['bunny', 'frog', 'squirrel', 'goat']);
 const sliders = new Set(['snail', 'turtle', 'lizard', 'otter', 'sloth', 'spider']);
 const radius = 0.36;
+const followDistance = 1.8;
 
 export class Companion {
   constructor(scene, id) {
@@ -32,6 +33,7 @@ export class Companion {
     this.time = this.phase = this.idle = this.sleep = this.joy = 0;
     this.matching = false;
     this.restAngle = 1.1;
+    this.trail = [];
   }
 
   dispose() {
@@ -49,6 +51,23 @@ export class Companion {
   celebrate() {
     this.joy = 1;
     this.idle = 0;
+  }
+
+  // Keep the two samples either side of the following point and everything
+  // since. Sampling by distance also works at a crawl and in reverse.
+  recordTrail(blob, snap) {
+    const trail = this.trail;
+    if (snap) trail.length = 0;
+    let spare;
+    while (trail.length > 1 && trail[1].distance <= blob.distance - followDistance) {
+      spare = trail.shift();
+    }
+    if (!trail.length || blob.distance - trail.at(-1).distance >= 0.06) {
+      const sample = spare || { p: new THREE.Vector3() };
+      sample.p.copy(blob.p);
+      sample.distance = blob.distance;
+      trail.push(sample);
+    }
   }
 
   // Try both sides once when we stop, so a nap is less likely to be hidden under a tree.
@@ -92,6 +111,7 @@ export class Companion {
   update(dt, planet, blob, hint) {
     const { dir, forward, goal, side, look, group } = this;
     const snap = !group.visible || dir.dot(blob.p) < 0.65;
+    this.recordTrail(blob, snap);
     if (snap) this.sleep = this.joy = 0;
     group.visible = this.shadow.visible = true;
     this.time += dt;
@@ -118,22 +138,42 @@ export class Companion {
     } else if (curious) {
       goal.copy(this.interest).lerp(blob.position, 0.22);
       look.copy(this.interest);
+    } else if (moving) {
+      const [a, b] = this.trail;
+      if (b) {
+        const behind = Math.max(0, blob.distance - followDistance - a.distance);
+        goal.lerpVectors(a.p, b.p, behind / (b.distance - a.distance));
+        look.subVectors(b.p, a.p);
+      } else {
+        // Joining mid-roll, or turning on the spot before the first step.
+        if (snap) goal.copy(blob.p).multiplyScalar(planet.R)
+          .addScaledVector(blob.f, blob.speed < 0 ? followDistance : -followDistance);
+        else goal.copy(dir);
+        look.copy(blob.p);
+      }
     } else {
-      const angle = moving ? Math.sign(this.restAngle) * 2.1 : this.restAngle;
+      const angle = this.restAngle;
       goal.copy(blob.p).multiplyScalar(planet.R).addScaledVector(side, 1.7 * Math.sin(angle))
         .addScaledVector(blob.f, 1.7 * Math.cos(angle));
       look.copy(blob.p);
     }
     goal.normalize();
-    const speed = snap ? 0 : dir.distanceTo(goal) * planet.R * 6;
     if (snap) dir.copy(goal);
-    else dir.lerp(goal, 1 - Math.exp(-dt * 6)).normalize();
+    else if (moving && !hint) {
+      // Match the trail exactly once caught up, without cutting across bends.
+      const distance = dir.distanceTo(goal) * planet.R;
+      if (distance <= 6 * dt) dir.copy(goal);
+      else dir.lerp(goal, 6 * dt / distance).normalize();
+    } else dir.lerp(goal, 1 - Math.exp(-dt * 6)).normalize();
 
     // Keep clear of the blob even on tight turns.
     const separation = 1.4 / planet.R;
     if (dir.dot(blob.p) > Math.cos(separation)) {
       dir.projectOnPlane(blob.p);
       if (dir.lengthSq() < 1e-8) dir.copy(side);
+      // Walk round the blob when it doubles back straight at us.
+      const turn = Math.atan2(side.crossVectors(dir, goal).dot(blob.p), dir.dot(goal));
+      dir.applyAxisAngle(blob.p, THREE.MathUtils.clamp(turn, -5 * dt, 5 * dt));
       dir.setLength(Math.sin(separation)).addScaledVector(blob.p, Math.cos(separation));
     }
 
@@ -145,6 +185,7 @@ export class Companion {
       const turn = Math.atan2(dir.dot(side), forward.dot(look));
       forward.applyAxisAngle(dir, turn * Math.min(1, dt * 9));
     }
+    const speed = snap || !dt ? 0 : side.copy(group.position).normalize().distanceTo(dir) * planet.R / dt;
     const ground = planet.heightAt(dir);
     group.position.copy(dir).multiplyScalar(ground);
     group.matrix.makeBasis(side.crossVectors(dir, forward), dir, forward).setPosition(group.position);

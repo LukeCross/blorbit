@@ -1373,6 +1373,7 @@ requestAnimationFrame(frame);
 
 // everything's loaded: show the galaxy picker, then swap the loading screen for it
 checkSkins();
+document.querySelector('#title .logo-row').append(document.querySelector('#loader .logo').cloneNode(true));
 document.body.classList.add('on-title');
 showTitleGalaxies();
 titleReady = true;

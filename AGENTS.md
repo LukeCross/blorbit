@@ -62,7 +62,7 @@ src/travel.js  Galaxy cards and shared link handling
 src/book.js    Collection book, tabs and rank bars
 src/profile.js Profile panel, level card, name, collapsible Avatar and Companion pickers, showcase, stats and sharing
 tests/         Node game and production build regression tests
-src/spotHint.js  Find spot (F or the HUD compass). Selects the nearest unpainted spot vertex and projects a tangent direction for ten seconds of play. No saved state.
+src/spotHint.js  Find spot (F or the HUD compass). Starts at the nearest unpainted spot vertex, then tracks unpainted neighbours of the previous target. The arrow and companion share a smoothed tangent direction for up to ten seconds of play. No saved state.
 src/planet.js  Icosphere terrain (terrain() switch), biome layout, patches ("spots"), slime painting, GLSL ground shader, prop layers
 src/galaxies.js  GALAXIES definitions, unlock rules, startup sanity checks
 src/biomes.js  BIOMES: terrain, colours, props, critters, particles, patches, finds
@@ -70,7 +70,7 @@ src/props.js   PROP_KINDS: procedural low-poly prop models (instanced)
 src/propLight.js  Baked vertex shading and the wind shader for restored plants
 src/skins.js   SKINS (one per creature) and buildAccessories(): the creature's features
 src/creature.js  Resident creatures and the shared creature model and sleep sprite
-src/companion.js  One optional travelling companion. Reuses the active Find spot bearing and has no effects on painting, loot or XP.
+src/companion.js  One optional travelling companion. Follows recent blob positions sampled by distance rolled, or leads along the active Find spot bearing. The trail resets on arrival and isn't saved. No effects on painting, loot or XP.
 src/critters.js  Instanced wandering critters (KINDS)
 src/buffers.js   Upload the live prefix of a critter or particle attribute
 src/atmosphere.js  Per-galaxy look: ATMOSPHERES (space colours, light, signature weather), BIOME_WEATHER overrides, Weather (one cheap particle draw call)
@@ -86,8 +86,10 @@ src/emoji.css  GENERATED @font-face rules for the self-hosted emoji font (see se
 src/emojifont.js  fixEmojiFont(): on Safari 27+ swaps the emoji faces to the COLRv1 build (its SVG glyphs draw blank in text); used by main.js and about.html
 scripts/       Puppeteer helpers (screenshots, regression checks); scripts/og/ builds the share image and icons
                scripts/advert*.{mjs,sh} + scripts/advert/ build the vertical social advert (frame-stepped capture on a virtual clock, overlays, game-engine soundtrack, ffmpeg stitch); see the header of each; output goes to /tmp/ad
+public/logo.webp  Jelly logo sprite sheet. The top row holds seven letters and the eyes, the bottom row holds the white borders. Each tile is 144 × 180 at 3× resolution. main.js copies the loader logo into the title heading. CSS in index.html animates the title only and respects Reduce motion. Keep the tile offsets in scripts/og/compose.html in sync with the loader and regenerate public/og-image.png after logo changes.
 public/guide/  The three first-time guide screenshots (regenerate with `node scripts/guide-shots.mjs`; the `#guide` overlay is in index.html, logic near `start()` in main.js)
-public/        Static files: og-image.png (share image, also the About hero), favicon, icons, manifest
+public/favicon.svg  Vector version of the mint “o”. Run `node scripts/og/icons.mjs` to regenerate the 180px Apple touch icon and 192px and 512px manifest icons. Keep the sticker inside the central 80% circle for maskable icons.
+public/        Static files: og-image.png (share image, also the About hero), icons, manifest
 ```
 
 Key facts:

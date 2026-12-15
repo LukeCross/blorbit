@@ -35,6 +35,18 @@ try {
   const play = () => page.evaluate(() => window.blorbit.enterGalaxy('wild'));
   const home = () => page.evaluate(() => localStorage.getItem('blorbit-planet-v1:wild'));
   await load(url);
+  const logoMotion = () => page.evaluate(() => {
+    const logo = document.querySelector('#title .logo');
+    return [...new Set(logo.getAnimations({ subtree: true }).map((a) => a.animationName))].sort();
+  });
+  assert.deepEqual(await logoMotion(), []);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+  await page.waitForFunction(() => !document.body.classList.contains('reduce-motion'));
+  assert.deepEqual(await logoMotion(), ['logo-blink', 'logo-wobble']);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await page.waitForFunction(() => document.body.classList.contains('reduce-motion'));
+  assert.deepEqual(await logoMotion(), []);
+  console.log('Title wobble and blink follow live motion preferences');
   for (const width of [1920, 1440, 1024, 820, 390]) {
     await page.setViewport({ width, height: 900 });
     assert.ok(await page.evaluate(() => {
@@ -42,6 +54,13 @@ try {
       return cards.length === 8 && cards.every((c) => c.offsetWidth && c.scrollWidth <= c.clientWidth + 1);
     }), `Galaxy cards at ${width}px`);
   }
+  await page.setViewport({ width: 721, height: 580 });
+  assert.ok(await page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    return box('#title .logo').top >= box('#hud-left').bottom &&
+      box('#title-galaxies .go').bottom <= box('#title-galaxies').bottom;
+  }), 'Short tablet keeps the logo below the buttons and the Play button inside its card');
+  await page.setViewport({ width: 390, height: 900 });
   console.log('Title cards fit desktop, tablet and phone widths');
   await play();
   const spot = await page.evaluate(() => {

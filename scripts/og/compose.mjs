@@ -4,7 +4,7 @@ const browser = await puppeteer.launch({ executablePath: '/Applications/Google C
 const page = await browser.newPage();
 await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
 await page.goto('http://localhost:5173/scripts/og/compose.html', { waitUntil: 'networkidle0' });
-await page.evaluate(() => document.fonts.ready);
+await page.evaluate(async () => { await Promise.all([document.fonts.ready, logoReady]); });
 await page.screenshot({ path: 'public/og-image.png' });
 await browser.close();
 console.log('wrote public/og-image.png');

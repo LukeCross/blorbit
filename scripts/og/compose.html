@@ -19,13 +19,9 @@
         mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 70%);
       }
       .sparkle { position: absolute; color: #fff; text-shadow: 0 0 12px rgba(255,255,255,0.9); font-size: 22px; }
-      .copy { position: absolute; left: 70px; top: 50%; transform: translateY(-50%); width: 520px; }
-      .logo {
-        font: 700 128px / 1 'Fredoka', sans-serif; letter-spacing: -0.02em; margin: 0;
-        background: linear-gradient(180deg, #8fe8cc 0%, #a99bff 55%, #ff9fd0 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-        filter: drop-shadow(0 6px 0 rgba(255,255,255,0.95)) drop-shadow(0 16px 26px rgba(120,100,220,0.35));
-      }
-      .tag { font: 600 30px / 1.3 'Fredoka', sans-serif; margin: 18px 0 22px; color: #4a4170; }
+      .copy { position: absolute; left: 70px; top: 50%; transform: translateY(-50%); width: 470px; }
+      .logo { display: block; margin-left: -8px; filter: drop-shadow(0 10px 12px rgba(115,82,187,0.3)); }
+      .tag { font: 600 30px / 1.25 'Fredoka', sans-serif; text-wrap: balance; margin: 12px 0 22px; color: #4a4170; }
       .chips { display: flex; flex-wrap: wrap; gap: 10px; }
       .chips span { padding: 8px 16px; border-radius: 99px; background: rgba(255,255,255,0.8); box-shadow: 0 6px 16px rgba(120,100,220,0.18); font-weight: 800; font-size: 19px; }
       .url { margin-top: 26px; font: 700 22px 'Nunito', sans-serif; color: #6a4fd8; letter-spacing: 0.02em; }
@@ -38,10 +34,25 @@
     <span class="sparkle" style="left: 1150px; top: 520px">✦</span>
     <span class="sparkle" style="left: 600px; top: 540px; font-size: 14px">✦</span>
     <div class="copy">
-      <h1 class="logo">Blorbit</h1>
+      <canvas class="logo" width="476" height="155">Blorbit</canvas>
       <div class="tag">A cosy, relaxing game: roll, slime and bring tiny planets back to life</div>
       <div class="chips"><span>🌸 8 galaxies</span><span>🪐 45 biomes</span><span>🃏 360 cards to collect</span></div>
       <div class="url">Play free at blorbit.io</div>
     </div>
+    <script>
+      // Match the loader logo in index.html, with the white borders behind the letters and the eyes open.
+      const sheet = new Image();
+      sheet.src = '/logo.webp';
+      const logoReady = sheet.decode().then(() => {
+        const canvas = document.querySelector('.logo');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.scale(canvas.width / 552, canvas.height / 180);
+        const tile = (i, x, row) => ctx.drawImage(sheet, i * 432, row * 540, 432, 540, x, 0, 144, 180);
+        const letters = [0, 76, 148, 228, 308, 376, 408];
+        for (const row of [1, 0]) letters.forEach((x, i) => tile(i, x, row));
+        tile(7, letters[2], 0);
+      });
+    </script>
   </body>
 </html>
