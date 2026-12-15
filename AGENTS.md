@@ -60,7 +60,7 @@ src/camera.js  Camera rig, shakes, zoom and orbits
 src/motion.js  Live reduced motion preference (System/On/Off)
 src/travel.js  Galaxy cards and shared link handling
 src/book.js    Collection book, tabs and rank bars
-src/profile.js Profile panel, level card, name, avatar, companion picker, showcase, stats and sharing
+src/profile.js Profile panel, level card, name, collapsible Avatar and Companion pickers, showcase, stats and sharing
 tests/         Node game and production build regression tests
 src/spotHint.js  Find spot (F or the HUD compass). Selects the nearest unpainted spot vertex and projects a tangent direction for ten seconds of play. No saved state.
 src/planet.js  Icosphere terrain (terrain() switch), biome layout, patches ("spots"), slime painting, GLSL ground shader, prop layers

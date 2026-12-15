@@ -25,35 +25,59 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
     $('profile').classList.add('hidden');
     $('share-box').classList.add('hidden');
     pickSlot = null;
-    showCompanions(false);
+    showPicker('companion', false);
+    showPicker('avatar', false);
   }
 
-  function showCompanions(open) {
-    $('companion-picker').classList.toggle('hidden', !open);
-    $('companion-toggle').setAttribute('aria-expanded', open);
+  function showPicker(kind, open) {
+    $(`${kind}-picker`).classList.toggle('hidden', !open);
+    $(`${kind}-toggle`).setAttribute('aria-expanded', open);
   }
-  function renderCompanions(mine) {
-    const id = save.companion;
+  function renderPicker(kind, choices) {
+    const id = save[kind];
     const label = (key) => SKINS[key].name.replace(/ Blob$/, '');
-    $('companion-toggle').classList.toggle('hidden', !mine.length);
-    $('companion-toggle').textContent = id ? `${SKINS[id].emoji} ${label(id)}` : 'Choose';
-    $('companion-note').textContent = !mine.length ? 'The first creature you wake will join you on your travels.'
-      : id ? 'Your friend leads the way when you use Find spot. Tap their name to switch or choose None.'
-      : 'Bring an awakened friend along. You can wear any skin you like.';
-    $('companion-picker').innerHTML = [null, ...mine].map((key) => {
+    $(`${kind}-toggle`).textContent = id ? `${SKINS[id].emoji} ${label(id)}` : 'Choose';
+    $(`${kind}-picker`).innerHTML = [null, ...choices].map((key) => {
       const name = key ? label(key) : 'None';
       return `<button class="${key ? '' : 'none'} ${key === id ? 'active' : ''}" data-id="${key || ''}" aria-pressed="${key === id}" title="${name}" aria-label="${name}">${key ? SKINS[key].emoji : name}</button>`;
     }).join('');
   }
-  $('companion-toggle').addEventListener('click', () => showCompanions($('companion-picker').classList.contains('hidden')));
-  $('companion-picker').addEventListener('click', (e) => {
-    const button = e.target.closest('button');
-    if (!button) return;
-    selectCompanion(button.dataset.id || null);
-    renderCompanions(CREATURE_IDS.filter((id) => save.unlocked.includes(id)));
-    showCompanions(false);
-    $('companion-toggle').focus({ preventScroll: true });
-  });
+  for (const kind of ['companion', 'avatar']) {
+    const toggle = $(`${kind}-toggle`);
+    const picker = $(`${kind}-picker`);
+    toggle.addEventListener('click', () => showPicker(kind, picker.classList.contains('hidden')));
+    picker.addEventListener('click', (e) => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      const id = button.dataset.id || null;
+      if (id && !save.unlocked.includes(id)) return;
+      if (kind === 'companion') {
+        selectCompanion(id);
+      } else {
+        save.avatar = id;
+        persist();
+        showAvatar($('profile-avatar'));
+        refreshProfileBadge();
+      }
+      renderChoices(unlockedCreatures());
+      showPicker(kind, false);
+      toggle.focus({ preventScroll: true });
+    });
+  }
+
+  const unlockedCreatures = () => CREATURE_IDS.filter((id) => save.unlocked.includes(id));
+  function renderChoices(mine) {
+    const id = save.companion;
+    renderPicker('companion', mine);
+    renderPicker('avatar', ['classic', ...mine]);
+    $('companion-toggle').classList.toggle('hidden', !mine.length);
+    $('companion-note').textContent = !mine.length ? 'The first creature you wake will join you on your travels.'
+      : id ? 'Your friend leads the way when you use Find spot. Tap their name to switch or choose None.'
+      : 'Bring an awakened friend along. You can wear any skin you like.';
+    $('avatar-note').textContent = mine.length < CREATURE_IDS.length
+      ? `Wake more creatures to unlock more avatars (${mine.length} of ${CREATURE_IDS.length} so far).`
+      : 'You have every avatar!';
+  }
 
   function renderProfile() {
     $('profile-name').textContent = save.name;
@@ -63,14 +87,8 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
     showAvatar($('profile-avatar'));
     renderShowcase();
     // Classic Goo is always yours, so only creature skins count (across every galaxy)
-    const mine = CREATURE_IDS.filter((id) => save.unlocked.includes(id));
-    renderCompanions(mine);
-    const picks = ['classic', ...mine];
-    $('avatar-picker').innerHTML = `<button class="none ${save.avatar ? '' : 'active'}" data-id="" role="radio" aria-checked="${!save.avatar}" title="No avatar">None</button>`
-      + picks.map((id) => `<button class="${save.avatar === id ? 'active' : ''}" data-id="${id}" role="radio" aria-checked="${save.avatar === id}" title="${SKINS[id].name}">${SKINS[id].emoji}</button>`).join('');
-    $('avatar-note').textContent = mine.length < CREATURE_IDS.length
-      ? `Wake more creatures to unlock more avatars (${mine.length} of ${CREATURE_IDS.length} so far).`
-      : 'You have every avatar!';
+    const mine = unlockedCreatures();
+    renderChoices(mine);
 
     const open = unlockedGalaxies().length;
     $('profile-stats').innerHTML = [
@@ -200,16 +218,6 @@ export function initProfile({ $, save, persist, currentGalaxy, unlockedGalaxies,
     try { await navigator.clipboard.writeText(ta.value); }
     catch { ta.select(); document.execCommand('copy'); } // older browsers and plain-http pages
     $('share-copy').textContent = 'Copied!';
-  });
-  $('avatar-picker').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    const id = b.dataset.id || null;
-    if (id && !save.unlocked.includes(id)) return;
-    save.avatar = id;
-    persist();
-    renderProfile();
-    refreshProfileBadge();
   });
   refreshProfileBadge();
 
