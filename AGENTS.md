@@ -19,7 +19,7 @@ Use Node 22.12+ for the full toolchain. Run `npm install` from the repo root.
 | `npm run dev` | Vite at http://localhost:5173 for manual checks |
 | `npm test` | Game data, seeded layouts, progression, saves, companions, hints and production builds with monetisation on and off |
 | `npm run build` | Required production build into `dist/` |
-| `npm run test:browser` | Isolated Vite and Chrome on macOS or Linux for reloads, visits, rewards, panels, motion and layout |
+| `npm run test:browser` | Isolated Vite and Chrome on macOS or Linux for reloads, visits, rewards, panels, motion, layout, installation and offline play |
 
 - Set `CHROME_PATH` to override Chrome for the browser suite, `node scripts/companion.mjs` and `node scripts/spot-hint.mjs`. Run both manual scripts against the dev server. Most other manual scripts expect macOS Chrome. Stop servers you start.
 - Keep Puppeteer scripts in `scripts/` for module resolution. Follow `scripts/regression.mjs` for SwiftShader, page errors and startup. Seed `localStorage` before reload with `guideSeen: true`, creatures from earlier galaxies in `unlocked` and `quality: 'smooth'` for fixed resolution. Drive the game through `window.blorbit` in `src/main.js`.
@@ -46,6 +46,7 @@ Use Node 22.12+ for the full toolchain. Run `npm install` from the repo root.
 - Use native buttons for packs, card backs and collected finds. Keep the missing-find question mark as text so `.slot::before` can show rarity shapes. Use `.dialog-card` and `.dialog-actions` for prompts. Profile imports and planet replacements share `#replace-dialog` and default to Cancel.
 - On the title screen, hide Menu and keep the other corner buttons tappable until a panel opens. Check long planet names, New planet confirmation and the Profile level display for overlap. On phones, align newest finds with the skin icon and fit three-digit XP gains above it in both orientations. Test video offers and the finale at 568 × 320.
 - Keep the 60 fps render target when menus pause gameplay.
+- Keep **Install Blorbit** in Settings only, hidden when running as an app. Test offline play against a production build over HTTPS or localhost. Include new game assets in the Workbox patterns in `vite.config.js` and keep updates waiting until all game windows close.
 - The HUD and Profile share `equip`, `selectCompanion` and `skinIcon`. The HUD tabs show Classic for Skins or None for Companions, all creatures in the current galaxy (even locked ones), then other unlocked creatures. Profile only shows unlocked choices. Keep the HUD open for repeated taps and shortcuts without rotating the blob. Number keys and `-` change companions only while their tab is open.
 - **iPad ground shader** — keep `smoothstep` edges ascending and clamp potentially negative `pow` bases. Removing `uDebug` or the `s1..s9` snapshots in `src/planet.js` has caused black terrain. Keep them unless tested on iPad. Use `npx vite --host` and `?debug` for on-device GPU, shader and emoji diagnostics.
 

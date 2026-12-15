@@ -45,6 +45,18 @@ export class RewardedAds {
     this.consent = { gdpr: null, usStates: null };
     if (!this.enabled) return;
 
+    const syncConnection = () => {
+      document.body.classList.toggle('offline', !navigator.onLine);
+      this.emit();
+    };
+    window.addEventListener('online', syncConnection);
+    window.addEventListener('offline', syncConnection);
+    syncConnection();
+    if (navigator.onLine) this.load();
+    else window.addEventListener('online', () => this.load(), { once: true });
+  }
+
+  load() {
     const s = document.createElement('script');
     s.async = true;
     s.crossOrigin = 'anonymous';
@@ -62,7 +74,7 @@ export class RewardedAds {
   }
 
   get ready() {
-    return !!this.makeVisible && !this.showing;
+    return navigator.onLine && !!this.makeVisible && !this.showing;
   }
 
   onChange(fn) {

@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 // the live site's address, used for robots.txt and the sitemap (the pages' canonical tags say the same)
 const SITE = 'https://blorbit.io';
@@ -23,6 +24,16 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [
+      VitePWA({
+        manifest: false, // keep public/site.webmanifest and its relative start URL
+        injectRegister: false,
+        workbox: {
+          globPatterns: ['**/*.{html,js,css,webmanifest,svg,png,jpg,webp,woff2}', 'fonts/**/OFL.txt'],
+          navigateFallback: null,
+          ignoreURLParametersMatching: [/^(seed|galaxy|debug|fbclid)$/, /^utm_/],
+          clientsClaim: true, // control the first page once cached, then let updates wait for all tabs to close
+        },
+      }),
       {
         // Ad Manager wants an ads.txt at the site root listing who may sell its ad space.
         // Set ADS_TXT to the line(s) Ad Manager gives you; each line separated by a newline or ';'.

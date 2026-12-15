@@ -50,11 +50,10 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./src/emoji.css" />
     <style>
+      @font-face { font-family: Fredoka; font-weight: 300 700; font-display: swap; src: url('/fonts/fredoka/latin.woff2') format('woff2'); }
+      @font-face { font-family: Nunito; font-weight: 200 1000; font-display: swap; src: url('/fonts/nunito/latin.woff2') format('woff2'); }
       /* ================================================================ design tokens */
       :root {
         --font-display: 'Fredoka', 'Blorbit Emoji', var(--system-fonts, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif);
@@ -114,7 +113,7 @@
         user-select: none; -webkit-user-select: none; touch-action: none;
       }
       canvas { display: block; -webkit-touch-callout: none; }
-      .hidden { display: none !important; }
+      .hidden, body.offline :is(.unlock-video, .buy.free) { display: none !important; }
       button { font-family: inherit; color: inherit; }
       svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
@@ -565,7 +564,7 @@
       #knob { position: absolute; left: 34px; top: 34px; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); box-shadow: var(--shadow), var(--highlight); }
 
       /* ================================================================ overlays + panels */
-      .overlay, #replace-dialog::backdrop {
+      .overlay, dialog.dialog-card::backdrop {
         background: radial-gradient(ellipse at center, rgba(233, 226, 255, 0.25), rgba(200, 186, 255, 0.55));
         backdrop-filter: blur(3px); animation: fadein 0.25s ease;
       }
@@ -627,6 +626,9 @@
         50%, 50.6% { transform: scaleY(0.12); }
       }
       .tagline { font: 600 19px var(--font-display); color: #584484; margin: 10px 0 19px; text-wrap: balance; }
+      #install-dialog ol { text-align: left; padding-left: 24px; line-height: 1.5; }
+      #install-dialog li + li { margin-top: 6px; }
+      #install-dialog p { font-size: 14px; }
       .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 15px; color: var(--ink-soft); font-size: 13px; }
       .controls span { display: inline-flex; align-items: center; gap: 5px; }
       .calm { margin-top: 10px; font-size: 13px; color: var(--ink-faint); }
@@ -1198,6 +1200,8 @@
         .dialog-card { width: min(92vw, 532px); padding: 14px 18px 18px; }
         .dialog-card h2 { font-size: 23px; margin: 0 0 4px; }
         .dialog-card p { font-size: 14px; line-height: 1.35; }
+        #install-dialog ol { font-size: 14px; margin-block: 8px; line-height: 1.35; }
+        #install-dialog li + li { margin-top: 3px; }
         .offer-card .offer-emoji { font-size: 28px; }
         .dialog-actions { flex-direction: row; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
         .dialog-actions .btn { flex: 1 1 44%; padding: 10px 6px; font-size: 15px; }
@@ -1457,6 +1461,13 @@
         </div>
         <div class="setting-row">
           <div>
+            <b>Offline play</b>
+            <small id="offline-status" role="status">Preparing offline play…</small>
+          </div>
+          <button class="btn secondary small" id="settings-install" aria-haspopup="dialog">Install Blorbit</button>
+        </div>
+        <div class="setting-row">
+          <div>
             <b>Graphics</b>
             <small id="quality-note">Auto adjusts resolution as you play. Smooth keeps it steady. Pretty adds glow and extra polish.</small>
           </div>
@@ -1568,6 +1579,16 @@
         </div>
       </div>
     </div>
+
+    <dialog id="install-dialog" class="dialog-card" aria-labelledby="install-title">
+      <h2 id="install-title">Install Blorbit</h2>
+      <ol id="install-steps"></ol>
+      <p>Open the app online first. Check Settings for <b>Ready to play offline</b> before disconnecting.</p>
+      <p id="install-save">Your app may have a separate save. Use <b>Export profile</b> in Settings here, then <b>Import profile</b> in the app to move your progress.</p>
+      <form method="dialog" class="dialog-actions">
+        <button class="btn" autofocus>Got it</button>
+      </form>
+    </dialog>
 
     <dialog id="replace-dialog" class="dialog-card" aria-labelledby="replace-title" aria-describedby="replace-note">
       <h2 id="replace-title"></h2>

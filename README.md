@@ -15,6 +15,16 @@ Start in **Wildbloom**. Each planet has four biomes, each with a creature to wak
 
 Replay the first-time guide in **Settings → Show guide** or read [How to play](https://blorbit.io/about.html).
 
+## Install and play offline
+
+Choose **Settings → Install Blorbit**. Follow the browser prompt or the steps shown for your device.
+
+1. On iPhone or iPad, open [Blorbit](https://blorbit.io) in Safari. Tap **Share → Add to Home Screen**. Look under **More** for Share if needed.
+2. Turn on **Open as Web App** if shown, then tap **Add**.
+3. Launch Blorbit from its new icon while online. Wait for **Settings → Offline play** to say **Ready to play offline**. The install button disappears inside the app.
+
+You can also play offline in the browser once it's ready. Video rewards need a connection. The Home Screen app may have a separate save. Use **Settings → Export profile** in Safari and **Import profile** in the app to move your [progress](#saves-and-shared-planets).
+
 ## Controls
 
 **On a phone or tablet**, your blob rolls forward automatically. Tap either side to nudge it, hold to turn, or hold both sides to go straight. For manual control, choose **Settings → Touch controls → Joystick** and drag anywhere to roll and steer.
@@ -127,6 +137,8 @@ npm run preview       # serve the build locally
 
 Browser tests use installed Chrome on macOS or Linux. Set `CHROME_PATH` to override the executable or `SHOTS=1` to save screenshots in `/tmp`. To debug on a phone or tablet, run `npx vite --host` and open the network URL with `?debug` for GPU limits, shader errors and emoji font checks.
 
+Offline play requires a production build on HTTPS or localhost. Test with `npm run build` followed by `npm run preview`. Once Settings reports that the game is ready, stop the server and reopen the same URL. The browser suite also tests this with an isolated build.
+
 After four seconds, compare the flower and frog in **A page** with **E sbix** on Safari 27 or **D colr** on Chrome. Both should show the same rounded Noto artwork. On iPhone, Safari 27 can leave **C svg** blank and draw **D colr** as blocks even when the fonts load and the canvas checks report colour.
 
 ## Project structure
@@ -142,7 +154,7 @@ Blorbit generates 3D models, textures and sound with Three.js and Web Audio. The
 | Scenery and effects | `src/props.js`, `src/propLight.js`, `src/shadow.js`, `src/look.js`, `src/skyfx.js`, `src/atmosphere.js`, `src/particles.js`, `src/audio.js` |
 | Rewards and panels | `src/progression.js`, `src/collection.js`, `src/xp.js`, `src/stardust.js`, `src/book.js`, `src/shop.js`, `src/profile.js` |
 | Performance and diagnostics | `src/quality.js`, `src/buffers.js`, `src/debug.js` |
-| Services and fonts | `src/ads.js`, `src/analytics.js`, `src/emoji.css`, `src/emojifont.js` |
+| Installation, services and fonts | `src/install.js`, `public/site.webmanifest`, `src/ads.js`, `src/analytics.js`, `src/emoji.css`, `src/emojifont.js` |
 | Assets and tools | `public/` (art and fonts), `tests/` (Node tests), `scripts/` (browser checks and generators) |
 
 ### Rendering and saves
@@ -187,6 +199,8 @@ The 20-second vertical video goes to `/tmp/ad/blorbit-advert.mp4` and eight stor
 
 Set **Settings → Pages → Source** to **GitHub Actions**. On pushes to `main` or a manual run, [deploy.yml](.github/workflows/deploy.yml) runs `npm test`, builds and publishes `dist/`. Any static host can serve the same files.
 
+Vite generates `sw.js` with Workbox. It caches the site's pages, code, images and fonts, leaving third-party requests online only. When a new build downloads, it takes over after all Blorbit tabs and app windows using the old build close. Updates leave saved progress alone.
+
 Asset paths are relative. For another domain, update canonical and share URLs in the HTML, the profile link in `src/profile.js` and `SITE` in `vite.config.js`. The build generates `robots.txt` and `sitemap.xml`. Submit [the sitemap](https://blorbit.io/sitemap.xml) after verifying the domain in Search Console.
 
 Set repository variables under **Settings → Secrets and variables → Actions → Variables** and redeploy after changes.
@@ -214,4 +228,4 @@ Set the counter URL to enable anonymous, cookie-free page views and events in pr
 ## Credits
 
 - [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) © Google, [SIL Open Font License 1.1](public/fonts/emoji/OFL.txt). [scripts/emoji-font.py](scripts/emoji-font.py) rebuilds the bundled subsets and uses `rsvg-convert` to make Apple's sbix font from the same SVG artwork.
-- Fredoka and Nunito via Google Fonts, SIL Open Font License.
+- [Fredoka](public/fonts/fredoka/OFL.txt) and [Nunito](public/fonts/nunito/OFL.txt), SIL Open Font License. The Latin variable fonts come from Fontsource (`@fontsource-variable/fredoka` and `@fontsource-variable/nunito`, version 5.3.1).

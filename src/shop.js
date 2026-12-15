@@ -65,7 +65,10 @@ export class Shop {
   constructor({ save, persist, sound, onCollection, onDust, onClose, onOpenBook, currentGalaxy, ads }) {
     Object.assign(this, { save, persist, sound, onCollection, onDust, onClose, onOpenBook, currentGalaxy, ads });
     // keep the free-pack buttons in step with whether a video is ready
-    ads?.onChange(() => this.refreshFreeButtons());
+    ads?.onChange(() => {
+      this.refreshFreeButtons();
+      if (!navigator.onLine && !ads.showing) this.closeOffer();
+    });
     $('ad-no')?.addEventListener('click', () => this.closeOffer());
     this.tab = currentGalaxy();
     $('shop-close').addEventListener('click', () => this.close());

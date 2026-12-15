@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
 import { XP } from '../src/xp.js';
+import { checkOffline } from './offline.mjs';
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' });
 let browser;
@@ -371,6 +372,8 @@ try {
   await page.waitForFunction(() => window.blorbit?.save.name === 'Imported Blob');
   assert.deepEqual(errors, []);
   console.log('Profile import defaults to Cancel and only replaces progress on confirmation');
+  await page.close();
+  await checkOffline(browser);
 } finally {
   await browser?.close();
   await server.close();

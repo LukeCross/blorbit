@@ -27,6 +27,7 @@ import { track } from './analytics.js';
 import { planetName, timeSeed } from './names.js';
 import { initDebug } from './debug.js';
 import { fixEmojiFont } from './emojifont.js';
+import { initInstall } from './install.js';
 
 import { initMotion, reducedMotion } from './motion.js';
 import { initBook } from './book.js';
@@ -172,6 +173,7 @@ let timeScale = 1;
 let currentBiome = -1;
 
 const $ = (id) => document.getElementById(id);
+initInstall($);
 const CIRC = 2 * Math.PI * 16;
 const CIRC_W = 2 * Math.PI * 23;
 
@@ -427,7 +429,7 @@ $('find-spot').addEventListener('click', () => {
 const { keys, held, readInput, KEYMAP } = initInput({ $, renderer, tapSteer, save });
 
 window.addEventListener('keydown', (e) => {
-  if ($('replace-dialog').open) return; // leave Escape and Enter to the dialog
+  if ($('replace-dialog').open || $('install-dialog').open) return; // leave Escape and Enter to the dialog
   // on the title, Enter jumps back into the galaxy you were last in; everything else waits for a pick
   if (state === 'title') {
     if (e.code === 'Enter' && e.target === document.body && titleReady && !isPaused()) enterGalaxy(visiting?.galaxy ?? save.galaxy);
