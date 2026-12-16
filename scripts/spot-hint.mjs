@@ -62,12 +62,15 @@ try {
       const box = (id) => document.getElementById(id).getBoundingClientRect();
       const btn = box('find-spot'), skin = box('skins-btn'), hud = box('hud-top');
       const hits = (other) => other.bottom > hud.top && other.left < hud.right && other.right > hud.left;
-      return btn.width >= 44 && btn.height >= 44 && btn.right === skin.right && btn.bottom < skin.top &&
+      return btn.width === skin.width && btn.height === skin.height && btn.right === skin.right && btn.bottom < skin.top &&
         document.elementFromPoint(btn.x + btn.width / 2, btn.y + btn.height / 2)?.closest('#find-spot') &&
         !hits(box('hud-left')) && !hits(box('hud-right'));
     }), `HUD overlap at ${width}x${height}`);
   }
-  await page.evaluate(() => document.querySelector('[data-motion="on"]').click());
+  await page.evaluate(() => {
+    document.querySelector('[data-motion="on"]').click();
+    document.getElementById('colorblind').click();
+  });
   await page.click('#find-spot');
   await page.waitForFunction(() => document.querySelector('#spot-hint circle').getAttribute('opacity') === '0');
   await page.screenshot({ path: '/tmp/blorbit-hint-phone.png' });

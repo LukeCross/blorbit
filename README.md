@@ -9,7 +9,7 @@ Roll a wobbly blob around tiny grey planets. Flowers open and ponds refill along
 Start in **Wildbloom**. Each planet has four biomes, each with a creature to wake.
 
 1. **Roll over glowing spots.** Cover 93% of a spot to earn a collectible card and XP. The rings glow brighter for your first three spots.
-2. **Follow the compass.** Tap **Find spot** above the skin icon at the bottom right or press `F`. For up to ten seconds, the arrow points to the nearest unfinished spot, then guides you to the parts you missed. Ask again any time.
+2. **Follow the compass.** Tap the compass above the skin icon at the bottom right or press `F`. For up to ten seconds, the arrow points to the nearest unfinished spot, then guides you to the parts you missed. Ask again any time.
 3. **Wake a creature.** Clear every spot or paint 97% of the biome. At 97%, any remaining spots fill in without extra cards or spot XP. The creature wakes up and unlocks a skin.
 4. **Restore all four biomes.** Move on to another planet or keep rolling around the one you just brought back to life.
 

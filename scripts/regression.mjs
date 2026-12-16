@@ -94,10 +94,14 @@ try {
   assert.ok(await page.evaluate(() => {
     const icon = document.getElementById('skins-btn');
     const button = icon.getBoundingClientRect();
-    return !icon.textContent.trim() && button.width === button.height && button.width <= 48 &&
+    const compass = document.getElementById('find-spot');
+    const hint = compass.getBoundingClientRect();
+    return !icon.textContent.trim() && button.width === 44 && button.height === 44 &&
+      !compass.textContent.trim() && compass.querySelector('svg') && compass.getAttribute('aria-label') &&
+      hint.width === button.width && hint.height === button.height &&
       innerWidth - button.right < 24 && innerHeight - button.bottom < 24 &&
       !document.getElementById('skin-menu').offsetWidth;
-  }), 'The Skins button sits in the bottom right with the picker closed');
+  }), 'The compass and skin icons have matching 44px buttons in the bottom right');
   await page.click('#skins-btn');
   assert.equal(await page.$eval('#find-spot', (b) => b.offsetWidth), 0, 'The picker replaces Find spot');
   assert.equal(await page.$$eval('#skin-grid button:enabled', (buttons) => buttons.map((b) => b.dataset.id).join()), 'classic');
