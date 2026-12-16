@@ -1,11 +1,13 @@
 // Dev helper: renders the vertical social advert's gameplay clips as PNG frame sequences in /tmp/ad/<clip>/.
 // The page clock is virtual (performance.now + requestAnimationFrame are driven by us), so frames are
 // deterministic and SwiftShader's slowness doesn't matter. Needs the dev server. scripts/advert.sh stitches it all.
-// usage: node scripts/advert-capture.mjs [clip ...]   (no args = every clip)
+// usage: node scripts/advert-capture.mjs [--linkedin [planet] | clip ...]   (no args = every vertical clip)
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 
-const W = 540, H = 960, SCALE = 2, FPS = 30;
+const linkedIn = process.argv[2] === '--linkedin';
+const W = linkedIn ? 1080 : 540, H = linkedIn ? 1350 : 960;
+const SCALE = linkedIn ? 1 : 2, FPS = 30;
 const ALL_UNLOCKED = ['classic', 'bunny', 'frog', 'fox', 'penguin', 'moth', 'snail', 'turtle', 'lizard', 'bear', 'hedgehog', 'squirrel', 'cat', 'dog', 'raccoon', 'seagull', 'sheep', 'goat', 'unicorn', 'eagle', 'owl', 'lion', 'parrot', 'hippo', 'panda', 'koala', 'otter', 'pufferfish', 'shark', 'jellyfish', 'squid', 'rooster', 'monkey', 'rat', 'pig', 'camel', 'ghost', 'bat', 'witch', 'zombie', 'spider'];
 
 // each clip: galaxy, a biome to play in, seconds, and a script of timed actions (t in seconds)
@@ -88,7 +90,12 @@ await page.evaluateOnNewDocument(() => {
 });
 const step = (ms) => page.evaluate((ms) => window.__step(ms), ms);
 await page.goto('http://localhost:5173/', { waitUntil: 'load' });
-await page.evaluate((u) => { localStorage.clear(); localStorage.setItem('blorbit-save-v1', JSON.stringify({ unlocked: u, guideSeen: true, spotsDone: 5, xp: 900, v: 3 })); }, ALL_UNLOCKED);
+await page.evaluate((unlocked, short) => {
+  localStorage.clear();
+  const profile = { unlocked, guideSeen: true, spotsDone: 5, xp: 900, v: 3 };
+  if (short) Object.assign(profile, { quality: 'smooth', companion: null, spotsDone: 0 });
+  localStorage.setItem('blorbit-save-v1', JSON.stringify(profile));
+}, ALL_UNLOCKED, linkedIn);
 await page.reload({ waitUntil: 'load' });
 // the loader waits on drawn frames, so keep stepping until the title is up
 for (let i = 0; i < 600; i++) {
@@ -128,8 +135,12 @@ await page.evaluate(() => {
     }
   };
 });
-const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CLIPS);
-for (const name of names) {
+if (linkedIn) {
+  if (process.argv[3] !== 'planet') await captureLinkedIn();
+  await capturePlanet();
+}
+const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(CLIPS);
+for (const name of linkedIn ? [] : names) {
   const c = CLIPS[name];
   const dir = `/tmp/ad/${name}`;
   fs.rmSync(dir, { recursive: true, force: true });
@@ -173,3 +184,109 @@ for (const name of names) {
   console.log('clip', name, n, 'frames');
 }
 await browser.close();
+
+// A continuous meadow bloom, a front view for the skins, then the cards.
+async function captureLinkedIn() {
+  const dir = '/tmp/ad/linkedin';
+  fs.mkdirSync(dir, { recursive: true });
+  await page.addStyleTag({ content: `
+    body > *:not(canvas, #pack), .world-ring, .popup, #pack-actions, .pack-hint { display: none !important }
+    #pack-stage { zoom: ${W / 620} }
+    .card { outline: none !important }
+  ` });
+  await page.evaluate(() => {
+    const b = window.blorbit;
+    b.newPlanet(204, 'wild');
+    b.enterGalaxy('wild');
+    const p = b.planet(), centre = p.centers[p.biomes.indexOf('meadow')];
+    const axis = centre.clone().cross({ x: 0, y: 1, z: 0 }).normalize();
+    const start = centre.clone().applyAxisAngle(axis, 1.24).applyAxisAngle(centre, 1.45);
+    b.blob.placeAt(start, centre.clone().sub(start));
+    Object.assign(b.CAM, { up: 5.9, back: 3, ahead: 1, drop: 0.5 });
+  });
+  const settle = async (n) => { for (let i = 0; i < n; i++) await step(1000 / FPS); };
+  const shoot = async (f) => {
+    await step(1000 / FPS);
+    await page.screenshot({ path: `${dir}/${String(f).padStart(4, '0')}.png` });
+    if (f % 30 === 0) console.log('frame', f);
+  };
+  await settle(45);
+  await page.evaluate(() => { blorbit.keys.up = true; blorbit.blob.rollAngle = 2.05; });
+  await settle(20);
+  for (let f = 0; f < 120; f++) {
+    await page.evaluate((f) => {
+      const b = window.blorbit;
+      if (f === 43) b.keys.up = false;
+      if (f === 51) b.completeRegion(b.planet().biomes.indexOf('meadow'));
+      const k = Math.min(1, Math.max(0, (f - 45) / 24));
+      Object.assign(b.CAM, { up: 5.9 - 3.2 * k, back: 3 - 1.8 * k, ahead: 1 + 1.25 * k, drop: 0.5 - 0.7 * k });
+    }, f);
+    await shoot(f);
+  }
+  await page.evaluate(() => {
+    const b = window.blorbit, p = b.planet();
+    const ctr = p.centers[p.biomes.indexOf('meadow')];
+    const start = b.blob.p.clone().applyAxisAngle(ctr, -1.45);
+    b.blob.placeAt(start, start.clone().sub(ctr));
+    Object.assign(b.CAM, { up: 1.15, back: -3.05, ahead: 0, drop: -0.36 });
+    document.querySelector('#skin-grid [data-id=bunny]').click();
+  });
+  await settle(42);
+  const skins = { 135: 'fox', 150: 'panda', 165: 'lion' };
+  for (let f = 120; f < 180; f++) {
+    if (skins[f]) await page.evaluate((id) => document.querySelector(`#skin-grid [data-id="${id}"]`).click(), skins[f]);
+    await shoot(f);
+  }
+  await page.evaluate(async () => {
+    const b = window.blorbit;
+    b.shop.showPack('meadow', 'premium', await window.__cards('meadow', ['c', 'u', 'l']));
+    document.querySelector('.pack-box').click();
+  });
+  await settle(26);
+  for (let f = 180; f < 240; f++) {
+    if ([188, 198, 208].includes(f)) await page.evaluate((i) => document.querySelectorAll('#pack-stage .card')[i].click(), (f - 188) / 10);
+    await shoot(f);
+  }
+}
+
+// Orbit the same planet from the restored meadow, passing each remaining biome as it blooms.
+async function capturePlanet() {
+  const dir = '/tmp/ad/planet';
+  fs.mkdirSync(dir, { recursive: true });
+  await page.addStyleTag({ content: 'body > *:not(canvas), .world-ring, .popup { display: none !important }' });
+  await page.evaluate(() => {
+    document.getElementById('pack').classList.add('hidden');
+    const b = window.blorbit;
+    b.newPlanet(204, 'wild');
+    b.enterGalaxy('wild');
+    const p = b.planet();
+    const centre = (id) => p.centers[p.biomes.indexOf(id)];
+    const pole = centre('pond').clone().add(centre('candy')).normalize();
+    const start = centre('meadow').clone().projectOnPlane(pole).normalize().negate();
+    b.blob.placeAt(pole, start);
+    document.querySelector('#skin-grid [data-id=lion]').click();
+    b.completeRegion(p.biomes.indexOf('meadow'));
+    const height = p.heightAt(pole) + b.blob.radius * 0.8;
+    window.__orbit = (t) => {
+      const sweep = Math.min(5, t);
+      const angle = 0.14 + 0.94 * sweep + 0.2 * (t - sweep) + 0.74 * (1 - Math.exp(sweep - t));
+      b.blob.f.copy(start).applyAxisAngle(pole, angle);
+      // Back away from the meadow, leaving room for the finale fireworks.
+      const distance = 30 - 11 * Math.exp(-2.4 * t) + 2.8 * Math.max(0, Math.min(1, t - 5));
+      const zoom = 1.05 / b.camera.aspect;
+      Object.assign(b.CAM, { up: (3 - height) / zoom, back: distance / zoom, ahead: 0, drop: height });
+    };
+    window.__orbit(0);
+  });
+  for (let i = 0; i < 66; i++) await step(50);
+  const restore = { 30: 'pond', 75: 'autumn', 120: 'candy' };
+  for (let f = 0; f < 270; f++) {
+    await page.evaluate((time, id) => {
+      window.__orbit(time);
+      if (id) blorbit.completeRegion(blorbit.planet().biomes.indexOf(id));
+    }, f / FPS, restore[f]);
+    await step(45);
+    await page.screenshot({ path: `${dir}/${String(f).padStart(4, '0')}.png` });
+    if (f % FPS === 0) console.log('planet frame', f);
+  }
+}

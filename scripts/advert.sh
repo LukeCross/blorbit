@@ -4,6 +4,34 @@
 set -e
 cd /tmp/ad
 F=30
+if [[ "${1:-}" == --linkedin ]]; then
+  # Start on the roll, then follow the four creatures through the planet's restoration.
+  ffmpeg -loglevel error -y -framerate $F -i linkedin/%04d.png \
+    -i ov-brand.png -i ov-roll.png -i ov-wake.png -i ov-looks.png -i ov-cards.png -i ov-finish.png \
+    -framerate $F -i planet/%04d.png -i ov-biomes.png -i ov-cleared.png \
+    -i ov-friends1.png -i ov-friends2.png -i ov-friends3.png -i ov-friends4.png -i linkedin.wav \
+    -filter_complex "
+    [0]trim=end_frame=240[intro];
+    [intro][7]concat=n=2:v=1:a=0,fps=30[film];
+    [film][1]overlay=format=rgb:enable='lt(t,8)'[brand];
+    [brand][2]overlay=format=rgb:enable='lt(t,2)'[roll];
+    [roll][3]overlay=format=rgb:enable='gte(t,2)*lt(t,4)':y='64*exp(-12*abs(t-2))*cos(18*(t-2))'[wake];
+    [wake][4]overlay=format=rgb:enable='gte(t,4)*lt(t,6)':y='64*exp(-12*abs(t-4))*cos(18*(t-4))'[looks];
+    [looks][5]overlay=format=rgb:enable='gte(t,6)*lt(t,8)':y='64*exp(-12*abs(t-6))*cos(18*(t-6))'[cards];
+    [cards][8]overlay=format=rgb:enable='gte(t,8)*lt(t,13.5)':y='64*exp(-12*abs(t-8))*cos(18*(t-8))'[biomes];
+    [biomes][9]overlay=format=rgb:enable='gte(t,13.5)*lt(t,15)':y='64*exp(-12*abs(t-13.5))*cos(18*(t-13.5))'[cleared];
+    [cleared][10]overlay=format=rgb:enable='gte(t,8)*lt(t,9.5)'[one];
+    [one][11]overlay=format=rgb:enable='gte(t,9.5)*lt(t,11)'[two];
+    [two][12]overlay=format=rgb:enable='gte(t,11)*lt(t,12.5)'[three];
+    [three][13]overlay=format=rgb:enable='gte(t,12.5)*lt(t,15)'[four];
+    [four][6]overlay=format=rgb:enable='gte(t,15)',scale=out_color_matrix=bt709,format=yuv420p[out]
+    " -map '[out]' -map 14:a -t 17 -c:v libx264 -preset slow -crf 16 -g 60 \
+    -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 192k -movflags +faststart blorbit-linkedin-17s.mp4
+  ffmpeg -loglevel error -y -i linkedin/0124.png -i ov-cover.png -filter_complex 'overlay=format=rgb' -frames:v 1 blorbit-linkedin-cover.png
+  echo 'wrote /tmp/ad/blorbit-linkedin-17s.mp4 and /tmp/ad/blorbit-linkedin-cover.png'
+  exit 0
+fi
+
 # clip lengths in frames (trimmed from the captures), a bit of crossfade between them
 ffmpeg -loglevel error -y \
   -framerate $F -i a/%04d.png -framerate $F -i pack/%04d.png -framerate $F -i book/%04d.png -framerate $F -i skins/%04d.png -framerate $F -i b/%04d.png \

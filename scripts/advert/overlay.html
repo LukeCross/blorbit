@@ -1,16 +1,18 @@
 <!doctype html>
-<!-- Dev helper: 1080x1920 transparent overlays for the vertical advert (see scripts/advert.mjs). ?s=<scene> -->
+<!-- Dev helper: Transparent overlays for scripts/advert-overlays.mjs. ?s=<scene> -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/emoji.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=block" rel="stylesheet" />
     <style>
+      @font-face { font-family: Fredoka; font-weight: 300 700; src: url('/fonts/fredoka/latin.woff2') format('woff2'); }
+      @font-face { font-family: Nunito; font-weight: 200 1000; src: url('/fonts/nunito/latin.woff2') format('woff2'); }
       html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
-      body { position: relative; font-family: 'Fredoka', 'Blorbit Emoji', sans-serif; color: #3d3560; }
+      body { position: relative; font-family: 'Fredoka', 'Blorbit Emoji', var(--system-fonts, sans-serif); color: #3d3560; }
       .cap {
         position: absolute; left: 50%; top: 240px; transform: translateX(-50%); width: 900px; text-align: center;
-        font: 700 76px / 1.12 'Fredoka', 'Blorbit Emoji', sans-serif; color: #fff; letter-spacing: -0.01em;
+        font: 700 76px / 1.12 'Fredoka', 'Blorbit Emoji', var(--system-fonts, sans-serif); color: #fff; letter-spacing: -0.01em;
         text-shadow: 0 5px 0 rgba(90, 60, 190, 0.85), 0 10px 28px rgba(40, 20, 110, 0.55);
         -webkit-text-stroke: 2px rgba(90, 60, 190, 0.35); paint-order: stroke fill;
       }
@@ -44,13 +46,63 @@
         background: linear-gradient(180deg, #8b78ff, #6a4fd8); color: #fff; font: 700 84px 'Fredoka', sans-serif;
         box-shadow: 0 14px 0 #4a35b0, 0 30px 50px rgba(80, 50, 200, 0.35);
       }
-      .end .sub { position: absolute; left: 0; right: 0; top: 1560px; font: 800 44px 'Nunito', 'Blorbit Emoji', sans-serif; color: #6a4fd8; letter-spacing: 0.02em; }
+      .end .sub { position: absolute; left: 0; right: 0; top: 1560px; font: 800 44px 'Nunito', 'Blorbit Emoji', var(--system-fonts, sans-serif); color: #6a4fd8; letter-spacing: 0.02em; }
       .end .sparkle { position: absolute; color: #fff; text-shadow: 0 0 20px rgba(255, 255, 255, 0.9); font-size: 60px; }
+      /* LinkedIn feed, 1080 × 1350 */
+      .feed {
+        position: absolute; inset: 0 0 auto; height: 1350px; text-align: center;
+        font: 650 82px/1.15 'Fredoka', sans-serif; letter-spacing: -0.5px; word-spacing: 4px;
+      }
+      .feed canvas { margin-top: 52px; width: 390px; filter: drop-shadow(0 8px 10px #3e1a7366); }
+      .feed .line {
+        position: absolute; top: 1080px; left: 0; right: 0; white-space: nowrap;
+        color: white; -webkit-text-stroke: 17px #372458; paint-order: stroke fill;
+        filter: drop-shadow(0 7px 0 #27184c) drop-shadow(0 10px 14px #27184c70);
+      }
+      .feed strong { font-weight: 650; color: #a5ffdc; }
+      .friends { display: flex; justify-content: center; gap: 28px; margin-top: 56px; }
+      .friends span {
+        display: grid; place-items: center; position: relative; width: 106px; height: 106px;
+        font: 74px/1 'Blorbit Emoji', var(--system-fonts, sans-serif);
+        background: #efe9fb; border: 7px solid white; border-radius: 50%;
+        box-shadow: 0 7px 0 #493174, 0 10px 20px #43186152;
+      }
+      .friends span:not(.awake) { filter: grayscale(1); opacity: 0.8; }
+      .friends .awake { background: #b8ffe4; }
+      .friends .awake::after {
+        content: ''; position: absolute; right: -10px; bottom: -8px; width: 44px; height: 44px;
+        border-radius: 50%; background: #473175; box-shadow: 0 0 0 4px white;
+      }
+      .friends .awake::before {
+        content: ''; position: absolute; z-index: 1; right: 5px; bottom: 4px;
+        width: 9px; height: 19px; border: solid #a5ffdc; border-width: 0 7px 7px 0; transform: rotate(45deg);
+      }
+      .feed.cover canvas { margin-top: 82px; width: 652px; }
+      .feed.cover .line { font-size: 78px; }
+      .feed.finish { background: linear-gradient(#c9b8ff99, transparent 35% 65%, #c9b8ff99); }
+      .feed.finish canvas { margin-top: 24px; width: 815px; }
+      .feed .play {
+        position: absolute; top: 1080px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+        padding: 25px 65px 31px; border-radius: 100px; border: 6px solid white; font-size: 74px;
+        background: linear-gradient(#8363ed, #5730b9); color: white;
+        box-shadow: 0 12px 0 #412586, 0 22px 36px #45259266;
+      }
     </style>
   </head>
   <body>
-    <script>
+    <script type="module">
+      import { fixEmojiFont } from '/src/emojifont.js';
+      fixEmojiFont();
       const SCENES = {
+        roll: '<div class="feed"><div class="line">Roll over <strong>glowing spots</strong></div></div>',
+        wake: '<div class="feed"><div class="line">Wake <strong>sleepy friends</strong></div></div>',
+        looks: '<div class="feed"><div class="line">Unlock <strong>new skins</strong></div></div>',
+        cards: '<div class="feed"><div class="line">Collect <strong>360 cards</strong></div></div>',
+        biomes: '<div class="feed"><div class="line">Restore all <strong>4 biomes</strong></div></div>',
+        cleared: '<div class="feed"><div class="line">Planet <strong>cleared!</strong></div></div>',
+        cover: '<div class="feed cover"><canvas width="828" height="270"></canvas><div class="line">Bring <strong>tiny planets</strong> to life</div></div>',
+        brand: '<div class="feed"><canvas width="828" height="270"></canvas></div>',
+        finish: '<div class="feed finish"><canvas width="828" height="270"></canvas><div class="play">Play free at <strong>blorbit.io</strong></div></div>',
         c1: '<div class="cap">This little world<br>has lost its colour…</div>',
         c2: '<div class="cap">Roll your slime blob<br>to bring it back to life</div>',
         c3: '<div class="cap">Earn stardust and<br>open card packs</div>',
@@ -72,7 +124,28 @@
           <div class="logo">Blorbit</div><div class="tag">Bring tiny dead worlds<br>back to life</div>
           <div class="cta">Play free</div><div class="sub">blorbit.io · in your browser</div></div>`,
       };
-      document.body.innerHTML = SCENES[new URLSearchParams(location.search).get('s')];
+      const scene = new URLSearchParams(location.search).get('s');
+      if (scene.startsWith('friends')) {
+        const { SKINS } = await import('/src/skins.js');
+        const count = Number(scene.at(-1));
+        const icons = ['bunny', 'frog', 'hedgehog', 'bear'].map((id, i) =>
+          `<span class="${i < count ? 'awake' : ''}">${SKINS[id].emoji}</span>`);
+        document.body.innerHTML = `<div class="feed"><div class="friends">${icons.join('')}</div></div>`;
+      } else document.body.innerHTML = SCENES[scene];
+      const logo = document.querySelector('canvas');
+      if (logo) {
+        const sheet = new Image();
+        sheet.src = '/logo.webp';
+        await sheet.decode();
+        const ctx = logo.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.scale(1.5, 1.5);
+        const tile = (i, x, row) => ctx.drawImage(sheet, i * 432, row * 540, 432, 540, x, 0, 144, 180);
+        const letters = [0, 76, 148, 228, 308, 376, 408];
+        for (const row of [1, 0]) letters.forEach((x, i) => tile(i, x, row));
+        tile(7, letters[2], 0);
+      }
+      window.ready = true;
     </script>
   </body>
 </html>
