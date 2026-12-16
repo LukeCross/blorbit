@@ -183,7 +183,7 @@ For a new planet photo, run `node scripts/og/capture.mjs` and copy a frame to `s
 
 ### Making the social advert
 
-With Vite running and [ffmpeg](https://ffmpeg.org) installed, use these commands for the [17-second LinkedIn video](scripts/advert/blorbit-linkedin-17s.mp4) and [cover image](scripts/advert/blorbit-linkedin-cover.png). Both use a 4:5 frame (1080 × 1350) and the game's bundled fonts. The [original 10-second cut](scripts/advert/blorbit-linkedin.mp4) is also available.
+With Vite running and [ffmpeg](https://ffmpeg.org) installed, run these commands to generate the 17-second LinkedIn video and cover image. Both use a 4:5 frame (1080 × 1350) and the game's bundled fonts.
 
 ```bash
 node scripts/advert-capture.mjs --linkedin
