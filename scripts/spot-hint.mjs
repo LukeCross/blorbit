@@ -60,9 +60,10 @@ try {
     await page.setViewport({ width, height });
     assert.ok(await page.evaluate(() => {
       const box = (id) => document.getElementById(id).getBoundingClientRect();
-      const btn = box('find-spot'), hud = box('hud-top');
+      const btn = box('find-spot'), skin = box('skins-btn'), hud = box('hud-top');
       const hits = (other) => other.bottom > hud.top && other.left < hud.right && other.right > hud.left;
-      return btn.width > 0 && btn.left >= box('chips').right && btn.right <= innerWidth &&
+      return btn.width >= 44 && btn.height >= 44 && btn.right === skin.right && btn.bottom < skin.top &&
+        document.elementFromPoint(btn.x + btn.width / 2, btn.y + btn.height / 2)?.closest('#find-spot') &&
         !hits(box('hud-left')) && !hits(box('hud-right'));
     }), `HUD overlap at ${width}x${height}`);
   }

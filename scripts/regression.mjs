@@ -97,8 +97,9 @@ try {
     return !icon.textContent.trim() && button.width === button.height && button.width <= 48 &&
       innerWidth - button.right < 24 && innerHeight - button.bottom < 24 &&
       !document.getElementById('skin-menu').offsetWidth;
-  }), 'Only the small Skins button appears in the bottom right');
+  }), 'The Skins button sits in the bottom right with the picker closed');
   await page.click('#skins-btn');
+  assert.equal(await page.$eval('#find-spot', (b) => b.offsetWidth), 0, 'The picker replaces Find spot');
   assert.equal(await page.$$eval('#skin-grid button:enabled', (buttons) => buttons.map((b) => b.dataset.id).join()), 'classic');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.$eval('#skin-tabs [aria-selected="true"]', (b) => b.id), 'companion-tab');
@@ -117,7 +118,7 @@ try {
       name.textContent = 'Riix';
       const card = box('#hud-top');
       const heading = box('.planet-id').width + 10 + box('#new-planet').width;
-      const content = Math.max(heading, box('.spot-row').width);
+      const content = Math.max(heading, box('#chips').width, box('#total-bar').width);
       const snug = Math.abs(card.width - content - 28) < 1 && Math.abs(card.left + card.right - innerWidth) < 1;
       name.textContent = 'Bramwumonia Prime';
       const wide = box('#hud-top');
@@ -286,7 +287,7 @@ try {
   assert.equal(await page.$eval('#skin-picker .active', (b) => b.dataset.id), 'classic');
   assert.equal(await page.$eval('#companion-picker .active', (b) => b.dataset.id), skin);
   await page.click('#profile-close');
-  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
     await page.setViewport({ width, height });
     assert.ok(await page.evaluate(() => {
       const b = window.blorbit;
@@ -295,10 +296,12 @@ try {
       b.addXp(b.save, 150);
       const [latest, older] = [...document.querySelectorAll('#finds .find')].map((el) => el.getBoundingClientRect());
       const skin = document.getElementById('skins-btn').getBoundingClientRect();
+      const hint = document.getElementById('find-spot').getBoundingClientRect();
       const xp = document.getElementById('xp-gain').getBoundingClientRect();
       return latest.bottom === skin.bottom && latest.right < skin.left && older.bottom < latest.top &&
-        xp.height <= 32 && xp.left > latest.right && xp.right === skin.right && skin.top - xp.bottom === 8;
-    }), `Find cards align with the skin button and XP sits just above it at ${width}×${height}`);
+        hint.right === skin.right && hint.bottom < skin.top && hint.left > older.right &&
+        xp.height <= 32 && xp.left > latest.right && xp.right === skin.right && hint.top - xp.bottom === 8;
+    }), `Find cards clear the skin and Find spot buttons with XP above both at ${width}×${height}`);
     if (process.env.SHOTS) await page.screenshot({ path: `/tmp/blorbit-finds-${width}.png` });
   }
   assert.deepEqual(errors, []);
