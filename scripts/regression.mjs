@@ -291,7 +291,7 @@ try {
   assert.equal(await page.$eval('#skin-picker .active', (b) => b.dataset.id), 'classic');
   assert.equal(await page.$eval('#companion-picker .active', (b) => b.dataset.id), skin);
   await page.click('#profile-close');
-  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [440, 956], [568, 320], [844, 390]]) {
     await page.setViewport({ width, height });
     assert.ok(await page.evaluate(() => {
       const b = window.blorbit;
@@ -307,6 +307,20 @@ try {
         xp.height <= 32 && xp.left > latest.right && xp.right === skin.right && hint.top - xp.bottom === 8;
     }), `Find cards clear the skin and Find spot buttons with XP above both at ${width}×${height}`);
     if (process.env.SHOTS) await page.screenshot({ path: `/tmp/blorbit-finds-${width}.png` });
+    assert.ok(await page.evaluate(() => {
+      const toast = document.getElementById('toast');
+      toast.innerHTML = "Stargazer's Peak restored!<small>Owl woke up. Tap your skin icon in the bottom right to choose a skin or companion.</small>";
+      toast.classList.add('show');
+      const box = (id) => document.getElementById(id).getBoundingClientRect();
+      const message = box('toast');
+      const finds = box('finds'), xp = box('xp-gain');
+      toast.classList.remove('show');
+      toast.replaceChildren();
+      return message.top > Math.max(box('hud-top').bottom, box('biome-label').bottom) &&
+        (message.bottom < finds.top || message.left > finds.right) &&
+        (message.bottom < xp.top || message.right < xp.left) &&
+        message.bottom <= innerHeight && message.left >= 0 && message.right <= innerWidth;
+    }), `Skin unlock clears the planet, biome, finds and XP at ${width}×${height}`);
   }
   assert.deepEqual(errors, []);
   console.log('HUD tabs and Profile share independent skin and companion choices');
