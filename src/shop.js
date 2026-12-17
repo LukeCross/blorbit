@@ -64,10 +64,9 @@ function oddsTable() {
 export class Shop {
   constructor({ save, persist, sound, onCollection, onDust, onClose, onOpenBook, currentGalaxy, ads }) {
     Object.assign(this, { save, persist, sound, onCollection, onDust, onClose, onOpenBook, currentGalaxy, ads });
-    // keep the free-pack buttons in step with whether a video is ready
-    ads?.onChange(() => {
-      this.refreshFreeButtons();
-      if (!navigator.onLine && !ads.showing) this.closeOffer();
+    $('ad-offer')?.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      this.closeOffer();
     });
     $('ad-no')?.addEventListener('click', () => this.closeOffer());
     this.tab = currentGalaxy();
@@ -123,101 +122,88 @@ export class Shop {
         return `<div class="pack-row">
           <span class="pack-icon">${SKINS[def.creature].emoji}</span>
           <div class="pack-name"><b>${def.name}</b><button class="link" data-action="book" title="Open the collection">${found}/${def.finds.length} collected</button><button class="link" data-action="book" title="Open the collection">${mastered}/${def.finds.length} mastered</button></div>
-          ${this.adsOn() ? `<button class="buy free" data-action="free" data-id="${b}" title="Watch a video for a free Card pack" aria-label="Watch a video for a free ${def.name} Card pack">🎬 Free</button>` : ''}
+          ${this.ads.enabled ? `<button class="buy free" data-action="free" data-id="${b}" title="Watch an ad for a free Card pack" aria-label="Watch an ad for a free ${def.name} Card pack">🎬 Free</button>` : ''}
           ${Object.entries(PACKS).map(([type, pk]) => `<button class="buy ${BUY_CLASS[type]}" data-action="pack" data-id="${b}" data-type="${type}" title="${pk.name}" aria-label="${pk.name} for ${def.name}, ${pk.cost} stardust" ${dust < pk.cost ? 'disabled' : ''}>${pk.icon} ✨${pk.cost}</button>`).join('')}
         </div>`;
       }).join('')}</div>`;
-    this.refreshFreeButtons();
   }
 
-  // ---- free pack for watching a rewarded video ------------------------------
-
-  adsOn() {
-    return !!this.ads?.enabled && this.ads.supported;
-  }
-
-  refreshFreeButtons() {
-    const ready = !!this.ads?.ready;
-    document.querySelectorAll('#shop .buy.free').forEach((b) => b.classList.toggle('waiting', !ready));
-    if (!this.adsOn()) document.querySelectorAll('#shop .buy.free').forEach((b) => b.remove());
-  }
-
-  // The player always opts in first (Ad Manager policy): say what the video gets them, show the
-  // pack odds, and offer a clear "No thanks". Nothing is lost by saying no.
   offerFree(biomeId) {
     const def = BIOMES[biomeId];
-    const r = RATES.standard;
-    const odds = TIERS.map((t) => `${pct(r[t])} ${RARITY[t]}`).join(' · ');
-    return this.offerVideo({
+    const odds = TIERS.map((t) => `${pct(RATES.standard[t])} ${RARITY[t]}`).join(' · ');
+    const finds = def.finds.map(([, name, tier]) => `${name} (${RARITY[tier]})`).join(', ');
+    this.offerAd({
       title: 'Free Card pack?',
-      body: `<p>Watch a short video and you'll get a free <b>${def.name}</b> Card pack: 3 cards, at least one uncommon or better.</p>
-        <p class="offer-odds">Odds per card: ${odds}</p>`,
-      starting: 'Your free pack opens as soon as it finishes.',
-      missed: 'there is no free pack this time',
+      body: `<p>Watch an ad for 3 random <b>${def.name}</b> cards. At least one will be uncommon or better.</p>
+        <p class="offer-odds">Base odds per card<br>${odds}</p>
+        <details class="offer-odds"><summary>Possible cards and guarantee</summary>
+          <p>${finds}. You can get duplicates.</p>
+          <p>If both first cards are common, the third is drawn from uncommon or better.</p>
+        </details>`,
       kind: 'pack',
-      onReward: () => this.grantFree(biomeId),
-    });
-  }
-
-  // Shared rewarded-video prompt (free packs, galaxy unlocks). `body` explains exactly what the video
-  // earns; the video only plays if the player taps Watch, and `onReward` only runs if they finish it.
-  async offerVideo({ title, body, starting, missed, onReward, kind }) {
-    this.offerOpen = true;
-    this.offerTrigger = document.activeElement;
-    track(`ad-offer/${kind}`);
-    $('ad-offer').classList.remove('hidden');
-    $('ad-offer-body').innerHTML = `<div class="offer-emoji">🎬</div><h2 id="ad-offer-title">${title}</h2>${body}`;
-    const watch = $('ad-watch');
-    watch.classList.remove('hidden');
-    $('ad-no').textContent = 'No thanks';
-    $('ad-no').focus({ preventScroll: true });
-    if (!this.ads.ready) {
-      watch.disabled = true;
-      watch.textContent = 'Finding a video…';
-      const ok = await this.ads.waitForReady();
-      if (!this.offerOpen) return;
-      if (!ok) return this.offerMessage('No videos right now', "There isn't a video available at the moment. Please try again in a little while.");
-    }
-    watch.disabled = false;
-    watch.textContent = '▶ Watch video';
-    watch.onclick = () => this.watchFor({ starting, missed, onReward, kind });
-  }
-
-  watchFor({ starting, missed, onReward, kind }) {
-    $('ad-offer-body').innerHTML = `<div class="offer-emoji">🎬</div><h2 id="ad-offer-title">Here comes your video</h2><p>${starting}</p>`;
-    $('ad-watch').classList.add('hidden');
-    const started = this.ads.show({
       onReward: () => {
-        track(`ad-watched/${kind}`);
-        this.closeOffer();
-        onReward();
+        const cards = drawPack(this.save, biomeId, 'standard');
+        this.persist();
+        track('pack/free-video');
+        return () => {
+          this.onCollection();
+          this.sound.purchase();
+          this.showPack(biomeId, 'standard', cards, { free: true });
+        };
       },
-      onDismiss: () => this.offerMessage('Not this time', `The video was closed before the end, so ${missed}. You can try again whenever you like.`),
     });
-    if (!started) this.offerMessage('No videos right now', "There isn't a video available at the moment. Please try again in a little while.");
   }
 
-  offerMessage(title, text) {
-    $('ad-offer-body').innerHTML = `<div class="offer-emoji">🎬</div><h2 id="ad-offer-title">${title}</h2><p>${text}</p>`;
-    $('ad-watch').classList.add('hidden');
-    $('ad-no').textContent = 'OK';
+  // Save in adViewed. Keep the reveal for afterAd, once Google has closed the ad.
+  offerAd({ title, body, kind, onReward }) {
+    if (this.offerOpen || !this.ads.ready || !navigator.onLine) return;
+    const dialog = $('ad-offer');
+    const watch = $('ad-watch');
+    const no = $('ad-no');
+    this.offerOpen = true;
+    let reveal;
+    const prompt = (heading, content, action) => {
+      $('ad-offer-body').innerHTML = `<div class="offer-emoji">🎬</div><h2 id="ad-offer-title">${heading}</h2>${content}`;
+      watch.classList.toggle('hidden', !action);
+      watch.onclick = action ?? null;
+      no.textContent = action ? 'No thanks' : 'OK';
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+      no.focus({ preventScroll: true });
+    };
+    prompt('Finding an ad…', '');
+    no.textContent = 'Cancel';
+    this.ads.request(kind, {
+      onReady: (show) => {
+        track(`ad-offer/${kind}`);
+        prompt(title, body, show);
+      },
+      onStart: () => dialog.close(),
+      onReward: () => {
+        reveal = onReward();
+        track(`ad-watched/${kind}`);
+      },
+      onFinish: (outcome) => {
+        if (outcome === 'viewed') {
+          this.closeOffer();
+          reveal?.();
+        } else if (outcome === 'dismissed') {
+          prompt('Ad closed', '<p>No reward this time. You can keep playing.</p>');
+        } else if (!navigator.onLine) {
+          this.closeOffer();
+        } else {
+          prompt('No ads available', '<p>Please try again later.</p>');
+        }
+      },
+    });
   }
 
   closeOffer() {
-    if (!this.offerOpen) return;
+    if (!this.offerOpen || this.ads.showing) return;
+    this.ads.cancel();
     this.offerOpen = false;
-    $('ad-offer').classList.add('hidden');
-    this.offerTrigger?.focus({ preventScroll: true });
-    this.offerTrigger = null;
-  }
-
-  grantFree(biomeId) {
-    const cards = drawPack(this.save, biomeId, 'standard');
-    track('pack/free-video');
-    this.persist();
-    this.onCollection();
-    this.sound.purchase();
-    this.showPack(biomeId, 'standard', cards, { free: true });
+    $('ad-watch').onclick = null;
+    $('ad-offer').close();
   }
 
   spend(cost) {
@@ -317,7 +303,7 @@ export class Shop {
     setTimeout(() => {
       $('pack-stage').querySelector('.pack-hint').textContent = `✨ ${this.save.stardust} stardust left`;
       $('pack-actions').innerHTML = `
-        ${opts.free && this.adsOn() ? '<button class="btn" id="pack-free">🎬 Another free pack</button>' : ''}
+        ${opts.free && this.ads.enabled ? '<button class="btn" id="pack-free">🎬 Another free pack</button>' : ''}
         <button class="btn ${opts.free ? 'secondary' : ''}" id="pack-again" ${can ? '' : 'disabled'}>Open another ✨${cost}</button>
         <button class="btn secondary" id="pack-shop">Back to shop</button>
         <button class="btn secondary" id="pack-done">Done</button>`;

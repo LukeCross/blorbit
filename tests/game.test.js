@@ -43,7 +43,7 @@ test('seed reproduces terrain, biomes and spots', () => {
   assert.deepEqual(layout(), a);
 });
 
-test('galaxies unlock at 80% or by video and locked links do not bypass progress', () => {
+test('galaxies unlock at 80% or by ad and locked links do not bypass progress', () => {
   for (const g of GALAXY_IDS.slice(1)) {
     const save = loadSave(storage());
     const prev = GALAXIES[g].unlockedBy;

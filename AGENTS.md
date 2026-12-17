@@ -21,7 +21,7 @@ Use Node 22.12+ for the full toolchain. Run `npm install` from the repo root.
 | `npm run build` | Required production build into `dist/` |
 | `npm run test:browser` | Isolated Vite and Chrome on macOS or Linux for reloads, visits, rewards, panels, motion, layout, installation and offline play |
 
-- Set `CHROME_PATH` to override Chrome for the browser suite, `node scripts/companion.mjs` and `node scripts/spot-hint.mjs`. Run both manual scripts against the dev server. Most other manual scripts expect macOS Chrome. Stop servers you start.
+- Set `CHROME_PATH` to override Chrome for the browser suite, ad and consent checks, `node scripts/companion.mjs` and `node scripts/spot-hint.mjs`. Run these manual scripts against the dev server. Most other manual scripts expect macOS Chrome. Stop servers you start.
 - Keep Puppeteer scripts in `scripts/` for module resolution. Follow `scripts/regression.mjs` for SwiftShader, page errors and startup. Seed `localStorage` before reload with `guideSeen: true`, creatures from earlier galaxies in `unlocked` and `quality: 'smooth'` for fixed resolution. Drive the game through `window.blorbit` in `src/main.js`.
 - Put test screenshots in `/tmp` and remove throwaway scripts. Inspect the images and report what you checked, including any gaps in sound, close-ups or real-device coverage.
 
@@ -37,14 +37,14 @@ Use Node 22.12+ for the full toolchain. Run `npm install` from the repo root.
 
 ## Monetisation and privacy
 
-- `MONETIZED` in `site.config.js` defaults on. Mark coffee links, ad UI and ad policy text with `data-monetized` so Vite strips them when disabled. Gate ad logic through `ads.enabled`. Publish `ads.txt` whenever `ADS_TXT` contains seller lines, independently of `MONETIZED`. Check the builds with `npm test`.
+- `MONETIZED` in `site.config.js` defaults on. Mark coffee links, ad UI and ad policy text with `data-monetized` so Vite strips them when disabled. Gate ad logic through `ads.enabled`. Only request AdSense H5 `reward` placements. Keep development in test mode, save once on `adViewed` and reveal after playback. Publish `ads.txt` whenever `ADS_TXT` contains seller lines, independently of `MONETIZED`. Check the builds with `npm test`.
 - Use `track(name)` in `src/analytics.js`. GoatCounter counts paths only in builds with `VITE_GOATCOUNTER_URL`. Keep events anonymous and cookie-free. Update `privacy.html` and [README analytics](README.md#analytics-goatcounter) when changing what is sent.
 
 ## UI and rendering
 
 - In `index.html`, use `--jelly` for primary actions, `--violet` for selection, `--progress` for bars, `--card-edge` for cards and packs, and `--raised` for primary, warning and danger buttons. Test `body.reduce-motion` and colourblind mode.
 - Use native buttons for packs, card backs and collected finds. Keep the missing-find question mark as text so `.slot::before` can show rarity shapes. Use `.dialog-card` and `.dialog-actions` for prompts. Profile imports and planet replacements share `#replace-dialog` and default to Cancel.
-- On the title screen, hide Menu and keep the other corner buttons tappable until a panel opens. Check long planet names, New planet confirmation and the Profile level display for overlap. Keep the compass above the skin icon, both in 44px buttons. On phones, align newest finds with the skin icon and fit three-digit XP gains above both buttons in both orientations. Test video offers and the finale at 568 × 320.
+- On the title screen, hide Menu and keep the other corner buttons tappable until a panel opens. Check long planet names, New planet confirmation and the Profile level display for overlap. Keep the compass above the skin icon, both in 44px buttons. On phones, align newest finds with the skin icon and fit three-digit XP gains above both buttons in both orientations. Test ad offers and the finale at 568 × 320.
 - Keep the 60 fps render target when menus pause gameplay.
 - Keep **Install Blorbit** in Settings only, hidden when running as an app. Test offline play against a production build over HTTPS or localhost. Include new game assets in the Workbox patterns in `vite.config.js` and keep updates waiting until all game windows close.
 - The HUD and Profile share `equip`, `selectCompanion` and `skinIcon`. The HUD tabs show Classic for Skins or None for Companions, all creatures in the current galaxy (even locked ones), then other unlocked creatures. Profile only shows unlocked choices. Keep the HUD open for repeated taps and shortcuts without rotating the blob. Number keys and `-` change companions only while their tab is open.
@@ -54,7 +54,7 @@ Use Node 22.12+ for the full toolchain. Run `npm install` from the repo root.
 
 Before implementation, get approval for a one-word compound name, icon, five biomes with a creature and sample finds each, unlock rule and any emoji constraints. Use Feastvale as a template and Seaglow for shader changes.
 
-1. Append to `GALAXIES` in `src/galaxies.js`. Set `unlockedBy` to the previous galaxy and `unlockAt` to 0.8. Preserve video unlocks (`save.adUnlocked`).
+1. Append to `GALAXIES` in `src/galaxies.js`. Set `unlockedBy` to the previous galaxy and `unlockAt` to 0.8. Preserve ad unlocks (`save.adUnlocked`).
 2. Add a block before `BIOME_IDS` in `src/biomes.js`. Each galaxy has 5 biomes, 5 creatures and 40 finds (Wildbloom has 10, 10 and 80). Each biome needs **3 common, 2 uncommon, 1 rare, 1 epic and 1 legendary** (`c c c u u r e l`). Follow the existing six named spot templates and `patchCount` of 9–10. Avoid `water` patches underwater.
 3. Register each creature in `SKINS`, `CREATURE_IDS`, `BODY_STYLE` and `buildAccessories` in `src/skins.js`. Model on a unit sphere with +Y up and +Z forward. Set movement in `src/companion.js` for creatures that don't waddle.
 4. Reuse props and critters where possible. Add new kinds to `PROP_KINDS` in `src/props.js` and `KINDS` in `src/critters.js`. Use `NO_DEAD` to omit withered stand-ins. Register swaying plants in `src/propLight.js` with roots at y=0. Bake rigid critter transforms for instancing. Use flying movement for swimmers (`fish` jumps).
@@ -91,4 +91,4 @@ JS
 
 - **Font** — after any emoji change, including UI text, run `scripts/emoji-font.py` using the setup in its header. Include `src/emoji.css` and `public/fonts/emoji/` with `OFL.txt`. Pages using the CSS must call `fixEmojiFont()` from `src/emojifont.js` and use `var(--system-fonts, …)` for system fallbacks. On iPhone Safari 27, check that **A page** matches **E sbix** in `?debug`. SVG glyphs can appear blank in text and forcing COLRv1 draws blocks.
 - **Artwork** — keep `public/logo.webp` tile offsets aligned between the loader and `scripts/og/compose.html`. With Vite running, use `node scripts/og/compose.mjs` for `public/og-image.png` and `node scripts/guide-shots.mjs` for guide images. After editing `public/favicon.svg`, run `node scripts/og/icons.mjs`. Keep the sticker inside the central 80% circle.
-- **[Social advert](README.md#making-the-social-advert)** — keep virtual-clock actions in `scripts/advert-capture.mjs`, cuts and fades in `scripts/advert.sh`, and cues in `scripts/advert-audio.mjs` in sync. Edit captions in `scripts/advert/overlay.html`. Hide video offers and find pop-ups. Keep intermediates in `/tmp/ad`. Copy the finished video to `scripts/advert/` and the output of `scripts/store-shots.sh` to `scripts/advert/screenshots/`.
+- **[Social advert](README.md#making-the-social-advert)** — keep virtual-clock actions in `scripts/advert-capture.mjs`, cuts and fades in `scripts/advert.sh`, and cues in `scripts/advert-audio.mjs` in sync. Edit captions in `scripts/advert/overlay.html`. Hide ad offers and find pop-ups. Keep intermediates in `/tmp/ad`. Copy the finished video to `scripts/advert/` and the output of `scripts/store-shots.sh` to `scripts/advert/screenshots/`.

@@ -430,6 +430,7 @@ const { keys, held, readInput, KEYMAP } = initInput({ $, renderer, tapSteer, sav
 
 window.addEventListener('keydown', (e) => {
   if ($('replace-dialog').open || $('install-dialog').open) return; // leave Escape and Enter to the dialog
+  if (shop.offerOpen || ads.showing) return; // the native offer dialog handles Escape
   // on the title, Enter jumps back into the galaxy you were last in; everything else waits for a pick
   if (state === 'title') {
     if (e.code === 'Enter' && e.target === document.body && titleReady && !isPaused()) enterGalaxy(visiting?.galaxy ?? save.galaxy);
@@ -437,7 +438,7 @@ window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
     if (e.code === 'KeyB') toggleBook();
     if (e.code === 'KeyP') shop.toggle();
-    if (e.code === 'Escape') { if (state === 'guide') closeGuide(); shop.closeOffer(); shop.close(); $('book').classList.add('hidden'); closeSettings(); closeProfile(); }
+    if (e.code === 'Escape') { if (state === 'guide') closeGuide(); shop.close(); $('book').classList.add('hidden'); closeSettings(); closeProfile(); }
     return;
   }
   if (e.target instanceof HTMLInputElement) return; // arrow keys belong to a focused slider, not the blob
@@ -458,7 +459,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') toggleBook();
   if (e.code === 'KeyP') shop.toggle();
   if (e.code === 'KeyN') $('new-planet').click();
-  if (e.code === 'Escape') { if (state === 'guide') closeGuide(); shop.closeOffer(); shop.close(); $('book').classList.add('hidden'); $('galaxies').classList.add('hidden'); closeSettings(); closeProfile(); }
+  if (e.code === 'Escape') { if (state === 'guide') closeGuide(); shop.close(); $('book').classList.add('hidden'); $('galaxies').classList.add('hidden'); closeSettings(); closeProfile(); }
   if (classic || digit) {
     const open = !$('skin-menu').classList.contains('hidden');
     const id = classic ? 'classic' : hereCreatures()[(Number(digit[1]) + 9) % 10];
@@ -470,6 +471,7 @@ window.addEventListener('keydown', (e) => {
 });
 function toggleMute() {
   sound.setMuted(!sound.muted);
+  ads.syncSound();
   $('mute').classList.toggle('muted', sound.muted);
 }
 function toggleAutoRoll() {
@@ -792,29 +794,26 @@ $('galaxy-list').addEventListener('click', (e) => {
 });
 $('galaxy-btn').addEventListener('click', toggleGalaxies);
 $('galaxies-close').addEventListener('click', toggleGalaxies);
-// Watch a rewarded video to unlock a galaxy for good, instead of waking its friends first.
 function offerGalaxyUnlock(g) {
   const def = GALAXIES[g];
   const [d, need, total] = unlockProgress(save, g);
-  shop.offerVideo({
+  shop.offerAd({
     title: `Unlock ${def.name}?`,
-    body: `<p>Watch a short video to unlock the <b>${def.emoji} ${def.name}</b> galaxy for good: its planets, creatures, finds and packs.</p>
-      <p class="offer-odds">Or keep playing: it unlocks for free once you've woken ${need} of the ${total} ${GALAXIES[def.unlockedBy].name} friends (${d}/${need} so far).</p>`,
-    starting: `${def.name} unlocks as soon as it finishes.`,
-    missed: `${def.name} is still locked`,
+    body: `<p>Watch an ad to unlock <b>${def.emoji} ${def.name}</b> permanently. Explore its planets, meet its creatures and collect its cards.</p>
+      <p class="offer-odds">Or wake ${need} of the ${total} ${GALAXIES[def.unlockedBy].name} friends by playing (${d}/${need} so far).</p>`,
     kind: 'galaxy',
-    onReward: () => unlockGalaxyByVideo(g),
+    onReward: () => {
+      if (isGalaxyUnlocked(save, g)) return;
+      (save.adUnlocked ??= []).push(g);
+      persist();
+      track(`galaxy-unlocked/${g}/video`);
+      return () => {
+        announceGalaxy(g);
+        if (state === 'title') showTitleGalaxies();
+        if (!$('galaxies').classList.contains('hidden')) $('galaxy-list').innerHTML = cards('travel');
+      };
+    },
   });
-}
-function unlockGalaxyByVideo(g) {
-  if (isGalaxyUnlocked(save, g)) return;
-  (save.adUnlocked ??= []).push(g);
-  track(`galaxy-unlocked/${g}/video`);
-  persist();
-  announceGalaxy(g);
-  // refresh whichever galaxy list is on screen
-  if (state === 'title') showTitleGalaxies();
-  if (!$('galaxies').classList.contains('hidden')) $('galaxy-list').innerHTML = cards('travel');
 }
 
 // a dot on the galaxy button while there's an unlocked galaxy you haven't visited
@@ -967,7 +966,12 @@ function showLevelUp() {
 }
 setInterval(showLevelUp, 500);
 let xpShown = 0, xpShownAt = -Infinity, xpHide = 0;
-onXp(({ amount, level, levels, dust }) => {
+const adXp = [];
+onXp((gain) => {
+  if (ads.showing) adXp.push(gain);
+  else showXp(gain);
+});
+function showXp({ amount, level, levels, dust }) {
   refreshLevel();
   refreshDust();
   const g = $('xp-gain');
@@ -984,7 +988,7 @@ onXp(({ amount, level, levels, dust }) => {
   xpHide = setTimeout(() => g.classList.add('out'), 3200);
   if (levels) pendingLevel = { level, dust: dust + (pendingLevel?.dust || 0) };
   if (!$('profile').classList.contains('hidden')) renderProfile();
-});
+}
 
 // ---------------------------------------------------------------- settings + reset
 
@@ -1015,18 +1019,16 @@ function showVolume() {
   el.style.setProperty('--fill', `${save.volume * 100}%`);
   $('volume-value').textContent = `${Math.round(save.volume * 100)}%`;
 }
-// review Google's consent choices: only offered to visitors covered by European or US state privacy
-// rules (Google's consent tool tells us which), and kept in step if that becomes known later
+// Google reports whether the European consent button applies.
 const syncConsentButton = () => {
   $('consent-btn')?.classList.toggle('hidden', !ads.consentApplies);
   $('consent-text')?.classList.toggle('hidden', !ads.consentApplies);
 };
-$('consent-btn')?.addEventListener('click', async () => {
+$('consent-btn')?.addEventListener('click', () => {
   const note = $('privacy-note');
   note.classList.add('hidden');
-  const ok = await ads.openConsentSettings();
-  if (ok) return closeSettings();
-  note.textContent = "Couldn't open the privacy settings. An ad blocker or privacy extension may be blocking Google's consent tool. If you're not seeing any ads, there's nothing to change.";
+  if (ads.openConsentSettings()) return;
+  note.textContent = "Couldn't open Google's privacy settings. Check your connection and try again.";
   note.classList.remove('hidden');
 });
 
@@ -1050,6 +1052,7 @@ $('sensitivity').addEventListener('change', persist);
 $('volume').addEventListener('input', (e) => {
   save.volume = Number(e.target.value);
   sound.setVolume(save.volume);
+  ads.syncSound();
   showVolume();
 });
 $('volume').addEventListener('change', () => {
@@ -1142,13 +1145,15 @@ const { closeProfile, renderProfile, renderSkin } = initProfile({ $, save, persi
 
 // ---------------------------------------------------------------- shop
 
-// rewarded videos for free Card packs (Google Ad Manager); off unless an ad unit is configured
-const ads = new RewardedAds({ onPause: () => sound.pauseForAd(true), onResume: () => sound.pauseForAd(false) });
-ads.onChange(syncConsentButton); // privacy rules for this visitor can become known after Settings first opens
+const ads = new RewardedAds(sound);
+ads.onConsentChange = syncConsentButton;
 const shop = new Shop({
   save, persist, sound, ads,
   currentGalaxy,
-  onCollection: updateBookCount,
+  onCollection: () => {
+    adXp.splice(0).forEach(showXp);
+    updateBookCount();
+  },
   onOpenBook: (g) => toggleBook(g),
   onDust: refreshDust,
   onClose: () => {
@@ -1426,7 +1431,7 @@ let nextFrame = last;
 let wasPaused = false;
 const pausePanels = ['galaxies', 'book', 'settings', 'profile', 'skin-menu'].map($);
 
-const isPaused = () => shop.isOpen() || pausePanels.some((el) => !el.classList.contains('hidden'));
+const isPaused = () => shop.offerOpen || ads.showing || shop.isOpen() || pausePanels.some((el) => !el.classList.contains('hidden'));
 
 function frame(nowMs) {
   requestAnimationFrame(frame);

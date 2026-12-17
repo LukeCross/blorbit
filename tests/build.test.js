@@ -11,14 +11,14 @@ for (const [enabled, adsTxt] of [[false, sellers], [true, sellers], [false, ''],
     const dir = mkdtempSync(join(tmpdir(), 'blorbit-build-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--logLevel', 'error'], {
-      env: { ...process.env, MONETIZED: String(enabled), ADS_TXT: adsTxt, VITE_GAM_REWARDED_UNIT: '/test' },
+      env: { ...process.env, MONETIZED: String(enabled), ADS_TXT: adsTxt, VITE_ADSENSE_CLIENT: adsTxt === sellers ? 'ca-pub-1234567890123456' : '' },
     });
     const page = (name) => readFileSync(join(dir, name + '.html'), 'utf8');
     assert.equal(page('index').includes('buymeacoffee.com'), enabled);
     assert.equal(page('index').includes('id="ad-offer"'), enabled);
     assert.equal(page('index').includes('id="consent-btn"'), enabled);
-    assert.equal(page('privacy').includes('optional video ads'), enabled);
-    assert.equal(page('about').includes('Video rewards'), enabled);
+    assert.equal(page('privacy').includes('optional rewarded ads'), enabled);
+    assert.equal(page('about').includes('Ad rewards'), enabled);
     const file = join(dir, 'ads.txt');
     if (adsTxt === sellers) {
       assert.equal(readFileSync(file, 'utf8'), 'example.com, test, DIRECT\nexample.org, test, RESELLER\n');
@@ -28,6 +28,9 @@ for (const [enabled, adsTxt] of [[false, sellers], [true, sellers], [false, ''],
     for (const name of ['index', 'privacy', 'about']) assert.ok(!page(name).includes('data-monetized'));
 
     const assets = join(dir, 'assets');
+    const game = readFileSync(join(assets, readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
+    assert.doesNotMatch(game, /gpt\.js|rewarded_web_example|adbreakTest|ca-pub-123456789[^0-9]/);
+    assert.equal(game.includes('ca-pub-1234567890123456'), enabled && adsTxt === sellers);
     const worker = readFileSync(join(dir, 'sw.js'), 'utf8');
     for (const file of ['index.html', 'about.html', 'privacy.html', 'site.webmanifest', 'apple-touch-icon.png',
       'logo.webp', 'guide/1.jpg', 'fonts/fredoka/latin.woff2', 'fonts/nunito/latin.woff2',

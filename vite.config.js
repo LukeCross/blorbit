@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
         },
       }),
       {
-        // Ad Manager can check authorised sellers before we enable video ads.
+        // AdSense can check authorised sellers before we enable rewarded ads.
         name: 'ads-txt',
         generateBundle() {
           const lines = (env.ADS_TXT || '').split(/\n|;/).map((line) => line.trim()).filter(Boolean);

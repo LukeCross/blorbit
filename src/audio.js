@@ -88,7 +88,7 @@ export class Sound {
     if (this.ctx && !this.adPause && !this.muted) this.master.gain.setTargetAtTime(this.level, this.now, 0.03);
   }
 
-  // silence the game while a video ad plays, without touching the player's own mute setting
+  // silence the game while a rewarded ad plays, without touching the player's own mute setting
   pauseForAd(on) {
     this.adPause = on;
     if (this.ctx) this.master.gain.setTargetAtTime(on || this.muted ? 0 : this.level, this.now, 0.05);

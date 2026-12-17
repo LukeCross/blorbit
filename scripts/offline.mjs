@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { isolateAds } from './rewarded.mjs';
 import { preview } from 'vite';
 
 // Serve the real build from a subdirectory, then shut down the server entirely.
@@ -14,7 +15,7 @@ export async function checkOffline(browser) {
   page.on('pageerror', (err) => errors.push(err.message));
   try {
     const build = (monetized) => execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'error'], {
-      env: { ...process.env, NODE_ENV: 'production', MONETIZED: String(monetized), VITE_GAM_REWARDED_UNIT: '/test', VITE_GOATCOUNTER_URL: '' },
+      env: { ...process.env, NODE_ENV: 'production', MONETIZED: String(monetized), VITE_ADSENSE_CLIENT: 'ca-pub-1234567890123456', VITE_GOATCOUNTER_URL: '' },
     });
     build(true);
     server = await preview({
@@ -22,8 +23,7 @@ export async function checkOffline(browser) {
       preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error',
     });
     const url = server.resolvedUrls.local[0];
-    await page.setRequestInterception(true);
-    page.on('request', (r) => r.url().startsWith(url) || /^(data|blob):/.test(r.url()) ? r.continue() : r.abort());
+    await isolateAds(page, url);
     await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1');
     await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
     await page.evaluateOnNewDocument(() => {
@@ -71,7 +71,8 @@ export async function checkOffline(browser) {
     await page.click('#settings-install');
     await page.waitForSelector('#settings-install', { hidden: true });
     await page.click('#settings-close');
-    assert.ok(await page.$('.unlock-video'));
+    await page.waitForSelector('.unlock-video', { visible: true });
+    assert.ok(await page.$('script[data-ad-client="ca-pub-1234567890123456"]:not([data-adbreak-test])'));
 
     // Deploy a visibly different version while this window is still using the first.
     build(false);

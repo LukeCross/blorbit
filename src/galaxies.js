@@ -106,7 +106,7 @@ export function unlockProgress(save, g) {
 
 export function isGalaxyUnlocked(save, g) {
   if (!GALAXIES[g].unlockedBy) return true;
-  if (save.adUnlocked?.includes(g)) return true; // unlocked by watching a video
+  if (save.adUnlocked?.includes(g)) return true; // unlocked by watching an ad
   const [done, need] = unlockProgress(save, g);
   return done >= need;
 }

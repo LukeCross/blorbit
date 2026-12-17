@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
 import { XP } from '../src/xp.js';
+import { isolateAds, runCheck } from './rewarded.mjs';
+import { checkPacks } from './adcheck.mjs';
+import { checkGalaxyAds } from './galaxyadcheck.mjs';
+import { checkConsent } from './consentcheck.mjs';
 import { checkOffline } from './offline.mjs';
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' });
@@ -20,8 +24,7 @@ try {
   page.on('console', (msg) => {
     if (msg.type() === 'error' && /THREE|GLSL|shader/i.test(msg.text())) errors.push(msg.text());
   });
-  await page.setRequestInterception(true);
-  page.on('request', (r) => r.url().startsWith(url) || /^(data|blob):/.test(r.url()) ? r.continue() : r.abort());
+  await isolateAds(page, url);
   await page.setViewport({ width: 820, height: 640 });
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await page.evaluateOnNewDocument(() => {
@@ -334,16 +337,20 @@ try {
   await page.evaluate(() => {
     const b = window.blorbit;
     b.shop.open();
-    if (b.ads.enabled) {
-      b.ads.makeVisible = () => {};
-      b.shop.offerFree('meadow');
+    if (b.ads.enabled) b.shop.offerFree('meadow');
+    else {
+      b.save.stardust = 25;
+      b.shop.buyPack('meadow', 'standard');
     }
   });
   if (await page.$('#ad-offer')) {
-    assert.ok(await visible('#ad-watch') && await visible('#ad-no'), 'Both video choices are visible');
-    await page.click('#ad-no');
+    assert.ok(await visible('#ad-watch') && await visible('#ad-no'), 'Both ad choices are visible');
+    await page.click('#ad-watch');
+    await page.evaluate(() => {
+      placements.at(-1).adViewed();
+      placements.at(-1).afterAd();
+    });
   }
-  await page.evaluate(() => window.blorbit.shop.grantFree('meadow'));
   await page.keyboard.press('Enter');
   await page.waitForSelector('button.card');
   await page.hover('.card');
@@ -393,7 +400,11 @@ try {
   await page.waitForFunction(() => window.blorbit?.save.name === 'Imported Blob');
   assert.deepEqual(errors, []);
   console.log('Profile import defaults to Cancel and only replaces progress on confirmation');
+  const adsEnabled = await page.evaluate(() => window.blorbit.ads.enabled);
   await page.close();
+  if (adsEnabled) {
+    for (const check of [checkPacks, checkGalaxyAds, checkConsent]) await runCheck(check, browser, url);
+  }
   await checkOffline(browser);
 } finally {
   await browser?.close();

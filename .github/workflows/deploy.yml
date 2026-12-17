@@ -41,8 +41,8 @@ jobs:
           # Master switch for coffee links and ads. Repository variable MONETIZED: set to "false" to remove them all;
           # unset or anything else leaves them on. Read by site.config.js.
           MONETIZED: ${{ vars.MONETIZED }}
-          # Google Ad Manager rewarded unit. Ignored when MONETIZED is false.
-          VITE_GAM_REWARDED_UNIT: ${{ vars.GAM_REWARDED_UNIT }}
+          # AdSense H5 Games publisher ID (ca-pub-…). Ignored when MONETIZED is false.
+          VITE_ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}
           # Publish /ads.txt whenever seller lines are supplied, even with MONETIZED=false.
           ADS_TXT: ${{ vars.ADS_TXT }}
           # Anonymous usage counts (GoatCounter), e.g. https://blorbit.goatcounter.com. Repository variable GOATCOUNTER_URL; without it, no analytics.

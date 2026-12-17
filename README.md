@@ -23,7 +23,7 @@ Choose **Settings → Install Blorbit**. Follow the browser prompt or the steps 
 2. Turn on **Open as Web App** if shown, then tap **Add**.
 3. Launch Blorbit from its new icon while online. Wait for **Settings → Offline play** to say **Ready to play offline**. The install button disappears inside the app.
 
-You can also play offline in the browser once it's ready. Video rewards need a connection. The Home Screen app may have a separate save. Use **Settings → Export profile** in Safari and **Import profile** in the app to move your [progress](#saves-and-shared-planets).
+You can also play offline in the browser once it's ready. Ad rewards need a connection. The Home Screen app may have a separate save. Use **Settings → Export profile** in Safari and **Import profile** in the app to move your [progress](#saves-and-shared-planets).
 
 ## Controls
 
@@ -89,7 +89,7 @@ Collect **360 finds** across the game, with 80 in Wildbloom and 40 in each other
 
 These are the base odds per card. If the first two miss the guarantee, the third draws only from eligible rarities. The chance of at least one legendary is **6.5%** per Card pack, **20.7%** per Shiny pack and **45.4%** per Prism pack. That works out to about 387, 362 or 330 stardust on average for your first legendary.
 
-Where available, finish an optional video for a free Card pack or a permanent galaxy unlock. Skipping gives no reward. You can unlock everything by playing.
+Where available, choose **Watch ad** for a free Card pack or a permanent galaxy unlock. The pack offer lists the possible cards and base odds. Closing the ad before you earn the reward gives you nothing. You can unlock everything by playing.
 
 ### Levels and mastery
 
@@ -166,10 +166,13 @@ Blorbit generates 3D models, textures and sound with Three.js and Web Audio. The
 
 ## Development scripts
 
-Run these from the repo root with the dev server on port 5173. Most expect macOS Chrome. The companion and spot checks also accept `CHROME_PATH`.
+Run these from the repo root with the dev server on port 5173. Most expect macOS Chrome. The ad, consent, companion and spot checks also accept `CHROME_PATH`.
 
 | Command | Purpose |
 | --- | --- |
+| `node scripts/adcheck.mjs [mobile]` | Simulated rewarded pack, dismissal, failures and reload |
+| `node scripts/galaxyadcheck.mjs [mobile]` | Simulated galaxy unlock and reload during an ad |
+| `node scripts/consentcheck.mjs` | Simulated European consent and US link configuration |
 | `node scripts/companion.mjs` | Companion selection, following and reactions |
 | `node scripts/spot-hint.mjs` | Guidance, motion and layout |
 | `BIOME=meadow node scripts/biome.mjs` | Dead and restored screenshots for a biome ID |
@@ -218,25 +221,27 @@ Set repository variables under **Settings → Secrets and variables → Actions 
 
 | GitHub variable | Local build variable | Purpose |
 | --- | --- | --- |
-| `MONETIZED` | `MONETIZED` | Defaults on. Set to `false` to remove coffee links, video ads, ad consent controls and advertising policy sections |
-| `GAM_REWARDED_UNIT` | `VITE_GAM_REWARDED_UNIT` | Google Ad Manager rewarded unit path, e.g. `/1234567/blorbit_rewarded` |
-| `ADS_TXT` | `ADS_TXT` | Authorised seller lines from Ad Manager, separated by semicolons or newlines. Leave empty to omit `ads.txt` |
+| `MONETIZED` | `MONETIZED` | Defaults on. Set to `false` to remove coffee links, ads, ad consent controls and advertising policy sections |
+| `ADSENSE_CLIENT` | `VITE_ADSENSE_CLIENT` | AdSense publisher ID, e.g. `ca-pub-1234567890123456`. A `pub-` prefix also works. Leave empty to disable production ads |
+| `ADS_TXT` | `ADS_TXT` | Authorised seller lines from AdSense, separated by semicolons or newlines. Leave empty to omit `ads.txt` |
 | `GOATCOUNTER_URL` | `VITE_GOATCOUNTER_URL` | Optional counter URL, e.g. `https://blorbit.goatcounter.com` |
 
-To publish [ads.txt](https://blorbit.io/ads.txt) without video ads or Buy Me a Coffee links, set `MONETIZED` to `false`, fill in `ADS_TXT` and redeploy. The game ignores `GAM_REWARDED_UNIT` while monetisation is off.
+To publish [ads.txt](https://blorbit.io/ads.txt) before approval, set `MONETIZED` to `false`, fill in `ADS_TXT` and redeploy. This keeps ads and coffee links off.
 
-### Rewarded video ads (Google Ad Manager)
+### Rewarded ads with AdSense H5 Games Ads
 
-With monetisation on, development falls back to Google's demo ad unit. Production needs a configured rewarded unit. Use `MONETIZED=false npm run dev` or `MONETIZED=false npm run build` to disable monetisation. Coffee links live in `index.html`.
+1. Add `blorbit.io` to AdSense and [apply for H5 Games Ads](https://developers.google.com/ad-placement/docs/signup). Wait for approval before enabling production ads. Copy the seller line from AdSense into `ADS_TXT`.
+2. In AdSense **Privacy & messaging**, publish European regulations and applicable US state messages for the site. Use [the privacy policy](https://blorbit.io/privacy.html). Keep Auto ads off for the game so players only see ads they request. Review [Google's rewarded ad policy](https://support.google.com/admanager/answer/7496282).
+3. Set `ADSENSE_CLIENT` to your publisher ID and `MONETIZED` to `true`. Run **Deploy to GitHub Pages** on `main`. The old `GAM_REWARDED_UNIT` variable is unused. To stop ads while keeping coffee links, clear `ADSENSE_CLIENT` and redeploy.
+4. After closing all older game tabs and app windows, check [ads.txt](https://blorbit.io/ads.txt) and preview the published [European](https://blorbit.io/?fc=alwaysshow&fctype=gdpr) and [US](https://blorbit.io/?fc=alwaysshow&fctype=ccpa) messages. Check **Settings → Privacy & cookie settings** for European consent and Google's own **Do Not Sell or Share My Personal Information** link where it applies in the US.
 
-1. Create a rewarded unit in Ad Manager, configure demand and set the unit path and seller lines above.
-2. Publish a certified consent message in **Privacy & messaging** for the EEA, UK and Switzerland. Configure US state messages where applicable. Google Publisher Tag loads the consent tool and may request an ad in the background.
-3. Keep video playback opt-in. Show the reward, any pack odds and a clear decline option before playback. Review [Google's rewarded ad policy](https://support.google.com/admanager/answer/7496282) and [privacy.html](privacy.html) before launch.
-4. Check **Settings → Privacy & cookie settings** where consent rules apply. Test with `?fc=alwaysshow&fctype=gdpr` or `?fc=alwaysshow&fctype=ccpa` on the live site, or run `node scripts/consentcheck.mjs` locally.
+With monetisation on, `npm run dev` always loads [Google's test mode](https://developers.google.com/ad-placement/docs/test) with a sample ID. Test **Shop → Free** and locked galaxies there. Google alternates between mock ads and no ad. Never run automated checks against live inventory. `npm run test:browser` simulates AdSense locally.
+
+The [Ad Placement API](https://developers.google.com/ad-placement/apis) can preload ads. Blorbit requests a reward placement only when a player opens an offer. **Watch ad** starts playback, **No thanks** returns to the game and the player can close the ad early. The game saves the reward once on `adViewed` and shows it when the ad closes. Offline or blocked ad code leaves normal play available.
 
 ### Analytics (GoatCounter)
 
-Set the counter URL to enable anonymous, cookie-free page views and events in production. The dev server skips analytics. [The tracking helper](src/analytics.js) records events as paths such as `find/meadow/Sunflower`. These cover first play, progress, travel, skins, finds, packs, video offers and rewards, coffee clicks, and changes to graphics, colourblind mode, touch controls or auto-roll.
+Set the counter URL to enable anonymous, cookie-free page views and events in production. The dev server skips analytics. [The tracking helper](src/analytics.js) records events as paths such as `find/meadow/Sunflower`. These cover first play, progress, travel, skins, finds, packs, ad offers and rewards, coffee clicks, and changes to graphics, colourblind mode, touch controls or auto-roll.
 
 ## Credits
 

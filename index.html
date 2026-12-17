@@ -113,7 +113,7 @@
         user-select: none; -webkit-user-select: none; touch-action: none;
       }
       canvas { display: block; -webkit-touch-callout: none; }
-      .hidden, body.offline :is(.unlock-video, .buy.free) { display: none !important; }
+      .hidden, body:not(.ads-ready) :is(.unlock-video, .buy.free, #pack-free) { display: none !important; }
       button { font-family: inherit; color: inherit; }
       svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
@@ -641,7 +641,7 @@
       .dialog-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
       .dialog-actions .btn { margin: 0; }
       .finale-card { width: min(530px, 92vw); padding: 34px 40px; }
-      #ad-offer { z-index: 7; }
+      .offer-card summary { cursor: pointer; color: var(--violet); font-weight: 800; }
       .offer-card .offer-emoji { font-size: 44px; animation: bob 3.2s ease-in-out infinite; }
       .offer-card .offer-odds { font-size: 12.5px; }
       .finale-card h2 { font: 700 clamp(36px, 6vw, 58px) var(--font-display); margin: 0 0 6px; background: linear-gradient(90deg, #6fd8b8, #9d86f5, #ff8fc4); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -718,7 +718,6 @@
         padding: 9px 16px; border-radius: 99px; border: 1px solid #8262bd; cursor: pointer; white-space: nowrap;
         font: 800 14px var(--font); color: var(--ink); background: #a4f5de; box-shadow: 0 2px 0 #8262bd;
       }
-      .buy.free.waiting { border-color: #c7bce1; background: #f1edf8; color: #625080; box-shadow: none; }
       .buy.prism { background: #e0caff; }
       .buy.shiny { background: linear-gradient(120deg, #ffc4e1, #ffeaa6 25%, #bff0dc 50%, #c9c0ff 75%, #ffc4e1); background-size: 200% 100%; animation: shimmer 3s linear infinite; }
       .buy:disabled { opacity: .72; cursor: default; filter: saturate(.55); box-shadow: none; animation: none; }
@@ -992,7 +991,7 @@
         .world-ring .emoji { font-size: 17px; inset: 6px; }
 
         /* panels become bottom sheets */
-        .overlay:not(#title, #finale, #pack, #ad-offer) { place-items: end center; }
+        .overlay:not(#title, #finale, #pack) { place-items: end center; }
         .panel {
           width: 100vw; max-height: 88vh; border-bottom: none; border-radius: 28px 28px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px);
           -webkit-overflow-scrolling: touch; animation: sheet 0.35s cubic-bezier(.3,1.2,.5,1);
@@ -1690,16 +1689,13 @@
       </div>
     </div>
 
-    <!-- free pack for a rewarded video: the player always opts in here first -->
-    <div data-monetized id="ad-offer" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ad-offer-title">
-      <div class="offer-card dialog-card">
-        <div id="ad-offer-body"></div>
-        <div class="dialog-actions">
-          <button class="btn" id="ad-watch">▶ Watch video</button>
-          <button class="btn secondary" id="ad-no">No thanks</button>
-        </div>
+    <dialog data-monetized id="ad-offer" class="offer-card dialog-card" aria-labelledby="ad-offer-title">
+      <div id="ad-offer-body" aria-live="polite"></div>
+      <div class="dialog-actions">
+        <button class="btn" id="ad-watch">▶ Watch ad</button>
+        <button class="btn secondary" id="ad-no" autofocus>No thanks</button>
       </div>
-    </div>
+    </dialog>
 
     <script type="module" src="/src/main.js"></script>
   </body>
