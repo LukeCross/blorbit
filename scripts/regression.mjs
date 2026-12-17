@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
 import { XP, levelFor, levelStardust } from '../src/xp.js';
-import { RARITY, RATES, TIERS } from '../src/collection.js';
+import { RARITY, RATES, TIERS, TOTAL_FINDS } from '../src/collection.js';
 import { isolateAds, runCheck } from './rewarded.mjs';
 import { checkPacks } from './adcheck.mjs';
 import { checkGalaxyAds } from './galaxyadcheck.mjs';
@@ -467,6 +467,42 @@ try {
   assert.deepEqual(JSON.parse((await profile()).saved), opened);
   assert.equal(await page.$eval('#shop-dust', (el) => Number(el.textContent)), dust);
   console.log('Pack previews and repeat previews are free, opening charges and saves once');
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.evaluate(() => {
+    localStorage.setItem('blorbit-save-v1', JSON.stringify({
+      guideSeen: true, quality: 'smooth', galaxy: 'city', colorblind: true,
+      unlocked: ['classic', 'bunny', 'frog', 'fox', 'penguin', 'moth', 'snail', 'turtle', 'lizard'],
+      finds: { 'meadow:Daisy': 15, 'park:Pretzel': 2 }, restored: 3, restoredIn: { wild: 2, city: 1 },
+    }));
+  });
+  await load();
+  const bookCount = () => page.$eval('#book-count', (el) => el.textContent);
+  const bookTotal = () => page.$eval('#book-total', (el) => el.textContent);
+  assert.equal(await bookCount(), `2/${TOTAL_FINDS}`);
+  await page.click('#book-btn');
+  assert.equal(await bookTotal(), `2 of ${TOTAL_FINDS} finds · 1 mastered · ✨ 0 stardust · 3 planets restored`);
+  assert.equal(await page.$$eval('#book-grid .slot', (slots) => slots.length), TOTAL_FINDS);
+  assert.deepEqual(await page.$$eval('#book-grid button.slot', (slots) => slots.map((s) => s.dataset.key)), ['meadow:Daisy', 'park:Pretzel']);
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/blorbit-collection.png' });
+  await page.click('#book-grid [data-id="city"]');
+  assert.equal(await bookTotal(), '1 of 40 Citylight finds · 0 mastered · ✨ 0 stardust · 1 planet restored here');
+  await page.click('#book-grid [data-id="all"]');
+  await page.click('#book-shop');
+  assert.equal(await page.$eval('#shop .galaxy-tabs .active', (el) => el.dataset.id), 'city');
+  await page.click('#shop-close');
+  await page.click('#title-galaxies [data-g="city"]');
+  assert.equal(await bookCount(), '1/40');
+  await page.keyboard.press('b');
+  assert.match(await bookTotal(), /^1 of 40 Citylight finds/);
+  await page.keyboard.press('Escape');
+  await page.click('#menu-btn');
+  assert.equal(await bookCount(), `2/${TOTAL_FINDS}`);
+  await page.setViewport({ width: 390, height: 844 });
+  await page.keyboard.press('b');
+  assert.equal(await page.$eval('#book-grid .active', (el) => el.dataset.id), 'all');
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/blorbit-collection-phone.png' });
+  assert.deepEqual(errors, []);
+  console.log('Collection covers all galaxies on the title screen and the current galaxy during play');
   const adsEnabled = await page.evaluate(() => window.blorbit.ads.enabled);
   await page.close();
   if (adsEnabled) {

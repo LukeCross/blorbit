@@ -19,7 +19,7 @@ import { SKINS, CREATURE_IDS, skinIcon } from './skins.js';
 import { GALAXIES, GALAXY_IDS, creaturesOf, isGalaxyUnlocked, unlockProgress, checkSkins, galaxyOfBiome } from './galaxies.js';
 import { Critters } from './critters.js';
 import { Stardust } from './stardust.js';
-import { RARITY, RATES, drawFind, foundIn, totalFindsIn, RANKS, rankInfo, rankStops } from './collection.js';
+import { RARITY, RATES, drawFind, foundCount, TOTAL_FINDS, foundIn, totalFindsIn, RANKS, rankInfo, rankStops } from './collection.js';
 import { addXp, onXp, levelInfo, levelTitle } from './xp.js';
 import { Shop } from './shop.js';
 import { RewardedAds } from './ads.js';
@@ -497,6 +497,7 @@ function start() {
   sound.start();
   state = 'play';
   $('title').classList.add('hidden');
+  updateBookCount();
   ['hud-top', 'skins', 'biome-label', 'autoroll'].forEach((id) => $(id).classList.remove('hidden'));
   buildSkinBar();
   if (!save.guideSeen) openGuide();
@@ -710,7 +711,7 @@ function backToMenu() {
   companion = null;
   state = 'title';
   document.body.classList.add('on-title');
-  showTitleGalaxies();
+  updateBookCount();
   $('title').classList.remove('hidden');
 }
 $('menu-btn').addEventListener('click', backToMenu);
@@ -937,9 +938,13 @@ function findCard(emoji, name, rarity, isNew, count, rankUp, mastered) {
   while ($('finds').children.length > (smallScreen() ? 2 : 4)) $('finds').lastChild.remove();
 }
 
+function defaultBookTab() {
+  return state === 'title' ? 'all' : currentGalaxy();
+}
+
 function updateBookCount() {
-  const g = planet?.galaxy ?? save.galaxy;
-  $('book-count').textContent = `${foundIn(save, g)}/${totalFindsIn(g)}`;
+  const g = defaultBookTab();
+  $('book-count').textContent = g === 'all' ? `${foundCount(save)}/${TOTAL_FINDS}` : `${foundIn(save, g)}/${totalFindsIn(g)}`;
   if (state === 'title' && planet) showTitleGalaxies(); // keep the picker's find rings current
 }
 
@@ -1187,7 +1192,7 @@ function spawnDrips(dt, moving) {
   particles.spawn(p, v, new THREE.Color(SKINS[blob.skinId].slime).multiplyScalar(0.7), 0.22, 0.5, 9);
 }
 
-const toggleBook = initBook({ $, save, currentGalaxy, shop });
+const toggleBook = initBook({ $, save, defaultBookTab, shop });
 updateBookCount();
 
 function completeRegion(i, delay = 0) {

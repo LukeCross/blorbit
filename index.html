@@ -658,6 +658,11 @@
       #book-legend .dot.top { background: conic-gradient(#ff7eb6, #b57cf5, #5fd0ff, #ff7eb6) !important; }
       #book-detail:empty { display: none; }
       #book-detail { margin: -6px 0 16px; padding: 5px 12px; border-radius: 12px; background: rgba(255,255,255,0.6); font-size: 13px; font-weight: 800; color: var(--ink); }
+      /* Keep Close and the selected find in reach while browsing all galaxies. */
+      body.on-title #book .panel { display: flex; flex-direction: column; }
+      body.on-title #book-body { overflow-y: auto; margin: 6px -12px 0; padding: 0 12px; }
+      body.on-title #book-detail { position: sticky; top: 0; z-index: 1; background: white; box-shadow: var(--shadow-row); }
+      .book-galaxy { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; font: 600 19px var(--font-display); color: #4b3085; background: #e8ddfa; }
       .book-row { margin-bottom: 16px; }
       .book-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
       .book-head span { font-size: 20px; }
@@ -1467,10 +1472,12 @@
           <button class="btn small" id="book-shop">🛍️ Shop</button>
           <button class="btn secondary small" id="book-close">Close</button>
         </div>
-        <div id="book-total"></div>
-        <div id="book-legend"></div>
-        <div id="book-detail" aria-live="polite"></div>
-        <div id="book-grid"></div>
+        <div id="book-body">
+          <div id="book-total"></div>
+          <div id="book-legend"></div>
+          <div id="book-detail" aria-live="polite"></div>
+          <div id="book-grid"></div>
+        </div>
       </div>
     </div>
 

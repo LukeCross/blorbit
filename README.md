@@ -80,6 +80,8 @@ Collect stardust by rolling through sparkling trails and levelling up. In the **
 
 Collect **360 finds** across the game, with 80 in Wildbloom and 40 in each other galaxy. Each biome has three common, two uncommon, one rare, one epic and one legendary card.
 
+On the title screen, the **Collection** button counts finds across all galaxies. Open the book to browse them together or choose a galaxy tab. During play, the count and the book default to your current galaxy.
+
 | Source | Common | Uncommon | Rare | Epic | Legendary | Guaranteed in each pack |
 | --- | --- | --- | --- | --- | --- | --- |
 | Clear a spot | 52% | 27% | 13% | 6% | 2% | — |

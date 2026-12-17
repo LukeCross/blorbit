@@ -35,7 +35,8 @@ export function renderKeepingTabs(root, render) {
 }
 
 export function galaxyTabs(save, active, current) {
-  return `<div class="galaxy-tabs" role="tablist">${GALAXY_IDS.map((g) => {
+  const all = current === 'all' ? `<button role="tab" data-action="tab" data-id="all" class="${active === 'all' ? 'active' : ''}" aria-selected="${active === 'all'}">All galaxies</button>` : '';
+  return `<div class="galaxy-tabs" role="tablist">${all}${GALAXY_IDS.map((g) => {
     const def = GALAXIES[g];
     if (!isGalaxyUnlocked(save, g)) {
       // lead with progress toward what's needed, matching the "6/8" on the tab itself
