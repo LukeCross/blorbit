@@ -5,7 +5,13 @@ import { runCheck } from './rewarded.mjs';
 
 export async function checkGalaxyAds(page, load) {
   const city = '#title-galaxies [data-unlock="city"]';
+  assert.match(await page.$eval(city, (el) => el.textContent), /Or unlock now with an ad/);
   await page.click(city);
+  const offer = () => page.$$eval('#ad-offer-body p', (lines) => lines.map((p) => p.textContent));
+  const [play, ad] = await offer();
+  assert.match(play, /Wake 8 of the 10 Wildbloom friends/);
+  assert.match(ad, /skip this step and unlock it now/);
+  assert.ok(await page.$eval('#ad-offer', (el) => el.scrollHeight <= el.clientHeight), 'Both choices fit without scrolling');
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/blorbit-galaxy-offer.png' });
   await page.keyboard.press('p');
   assert.ok(await page.$('#shop.hidden'));
@@ -23,6 +29,7 @@ export async function checkGalaxyAds(page, load) {
   await load(); // Simulate leaving before afterAd.
   assert.ok(await page.$('#title-galaxies button[data-g="city"]'));
   await page.click('#title-galaxies [data-unlock="sky"]');
+  assert.match((await offer())[0], /Wake 4 of the 5 Citylight friends/);
   await page.click('#ad-watch');
   await page.evaluate(() => {
     const ad = placements.at(-1);

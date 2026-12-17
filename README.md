@@ -93,7 +93,7 @@ Tap the pack to spend the displayed price and open it, or choose **Back to shop*
 
 If the first two miss the guarantee, the third draws only from eligible rarities. The chance of at least one legendary is **6.5%** per Card pack, **20.7%** per Shiny pack and **45.4%** per Prism pack. That works out to about 387, 362 or 330 stardust on average for your first legendary.
 
-Where available, choose **Watch ad** for a free Card pack or a permanent galaxy unlock. The pack offer lists the possible cards and base odds. Closing the ad before you earn the reward gives you nothing. You can unlock everything by playing.
+You can unlock everything by playing. Where available, choose **Or unlock now with an ad** to skip the usual requirement to wake friends. The galaxy stays unlocked either way. You can also watch an ad for a free Card pack. The pack offer lists the possible cards and base odds. Closing the ad before you earn the reward gives you nothing.
 
 ### Levels and mastery
 

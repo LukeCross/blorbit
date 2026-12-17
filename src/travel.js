@@ -35,7 +35,7 @@ export function galaxyCards(mode, { save, here, ads, hasSavedPlanet, visiting })
     const style = `style="--a:${def.art[0]};--b:${def.art[1]}"`;
     if (open) return `<button class="galaxy-card ${isHere ? 'here' : ''} ${complete ? 'complete' : ''}" data-g="${g}" ${style}>${isNew ? '<span class="badge">NEW</span>' : complete ? '<span class="badge done">COMPLETE</span>' : ''}${inner}</button>`;
     // locked: a plain card (it can't be a button, since it holds one) with an optional ad unlock
-    const ad = ads.enabled ? `<button class="unlock-video" data-unlock="${g}">🎬 Watch an ad to unlock</button>` : '';
+    const ad = ads.enabled ? `<button class="unlock-video" data-unlock="${g}">🎬 Or unlock now with an ad</button>` : '';
     return `<div class="galaxy-card locked" data-g="${g}" role="group" aria-label="${def.name} (locked)" ${style}>
       <span class="badge locked">LOCKED</span>${inner}${ad}</div>`;
   }).join('');

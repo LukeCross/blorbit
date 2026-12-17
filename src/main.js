@@ -802,9 +802,9 @@ function offerGalaxyUnlock(g) {
   const def = GALAXIES[g];
   const [d, need, total] = unlockProgress(save, g);
   shop.offerAd({
-    title: `Unlock ${def.name}?`,
-    body: `<p>Watch an ad to unlock <b>${def.emoji} ${def.name}</b> permanently. Explore its planets, meet its creatures and collect its cards.</p>
-      <p class="offer-odds">Or wake ${need} of the ${total} ${GALAXIES[def.unlockedBy].name} friends by playing (${d}/${need} so far).</p>`,
+    title: `Unlock ${def.name} early?`,
+    body: `<p>Wake <b>${need} of the ${total} ${GALAXIES[def.unlockedBy].name} friends</b> to unlock ${def.emoji} ${def.name}. You've woken ${d} so far.</p>
+      <p>Or watch an ad to <b>skip this step and unlock it now</b>. Either way, it stays unlocked.</p>`,
     kind: 'galaxy',
     onReward: () => {
       if (isGalaxyUnlocked(save, g)) return;
