@@ -431,6 +431,10 @@ const { keys, held, readInput, KEYMAP } = initInput({ $, renderer, tapSteer, sav
 window.addEventListener('keydown', (e) => {
   if ($('replace-dialog').open || $('install-dialog').open) return; // leave Escape and Enter to the dialog
   if (shop.offerOpen || ads.showing) return; // the native offer dialog handles Escape
+  if (e.code === 'Escape' && !$('pack').classList.contains('hidden') && $('pack-stage').querySelector('#pack-shop:enabled')) {
+    $('pack-shop').click();
+    return;
+  }
   // on the title, Enter jumps back into the galaxy you were last in; everything else waits for a pick
   if (state === 'title') {
     if (e.code === 'Enter' && e.target === document.body && titleReady && !isPaused()) enterGalaxy(visiting?.galaxy ?? save.galaxy);

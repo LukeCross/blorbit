@@ -61,6 +61,27 @@ function oddsTable() {
     <table><thead><tr><th>Pack</th>${head}<th><span class="long">1 card at least</span><span class="short">1 card<br>at least</span></th></tr></thead><tbody>${rows}</tbody></table></details>`;
 }
 
+function packDetails(def, type) {
+  const rates = RATES[type];
+  const finds = def.finds.filter(([, , tier]) => rates[tier] > 0)
+    .map(([, name, tier]) => `${name} (${RARITY[tier]})`).join(', ');
+  return `<details class="offer-odds"><summary>Possible cards and guarantee</summary>
+    <p>${finds}. You can get duplicates.</p>
+    <p>If neither of the first two cards is ${RARITY[rates.floor]} or better, the third will be.</p>
+  </details>`;
+}
+
+function packOdds(def, type) {
+  const rates = RATES[type];
+  const tiers = TIERS.map((t) => `<div><dt>${RARITY[t]}</dt><dd class="t-${t}">${pct(rates[t])}</dd></div>`).join('');
+  return `<div class="pack-odds odds">
+    <b>Base odds per card</b>
+    <dl>${tiers}</dl>
+    <span id="pack-guarantee">At least one ${RARITY[rates.floor]} card or better</span>
+    ${packDetails(def, type)}
+  </div>`;
+}
+
 export class Shop {
   constructor({ save, persist, sound, onCollection, onDust, onClose, onOpenBook, currentGalaxy, ads }) {
     Object.assign(this, { save, persist, sound, onCollection, onDust, onClose, onOpenBook, currentGalaxy, ads });
@@ -75,7 +96,7 @@ export class Shop {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const { action, id, type } = btn.dataset;
-      if (action === 'pack') this.buyPack(id, type);
+      if (action === 'pack') this.showPack(id, type);
       if (action === 'tab') { this.tab = id; this.render(); }
       if (action === 'free') this.offerFree(id);
       if (action === 'book') { this.close(); this.onOpenBook?.(this.tab); }
@@ -98,6 +119,7 @@ export class Shop {
   }
 
   close() {
+    clearTimeout(this.packTimer);
     $('shop').classList.add('hidden');
     $('pack').classList.add('hidden');
     this.onClose?.();
@@ -111,8 +133,8 @@ export class Shop {
     $('shop-dust').textContent = this.save.stardust;
     const dust = this.save.stardust;
     $('shop-body').innerHTML = `
-      <p class="shop-note">Every pack holds <b>3 cards</b> from one biome's collection. Bigger packs have better odds,
-      and each one promises at least one card of a certain rarity.</p>
+      <p class="shop-note">Every pack holds <b>3 cards</b> from one biome's collection. Choose a pack to preview its odds.
+      You only spend stardust when you open it.</p>
       ${oddsTable()}
       ${galaxyTabs(this.save, this.tab, this.currentGalaxy())}
       <div class="pack-list">${GALAXIES[this.tab].biomes.map((b) => {
@@ -123,7 +145,7 @@ export class Shop {
           <span class="pack-icon">${SKINS[def.creature].emoji}</span>
           <div class="pack-name"><b>${def.name}</b><button class="link" data-action="book" title="Open the collection">${found}/${def.finds.length} collected</button><button class="link" data-action="book" title="Open the collection">${mastered}/${def.finds.length} mastered</button></div>
           ${this.ads.enabled ? `<button class="buy free" data-action="free" data-id="${b}" title="Watch an ad for a free Card pack" aria-label="Watch an ad for a free ${def.name} Card pack">🎬 Free</button>` : ''}
-          ${Object.entries(PACKS).map(([type, pk]) => `<button class="buy ${BUY_CLASS[type]}" data-action="pack" data-id="${b}" data-type="${type}" title="${pk.name}" aria-label="${pk.name} for ${def.name}, ${pk.cost} stardust" ${dust < pk.cost ? 'disabled' : ''}>${pk.icon} ✨${pk.cost}</button>`).join('')}
+          ${Object.entries(PACKS).map(([type, pk]) => `<button class="buy ${BUY_CLASS[type]}${dust < pk.cost ? ' short' : ''}" data-action="pack" data-id="${b}" data-type="${type}" title="Preview ${pk.name}" aria-label="Preview ${pk.name} for ${def.name}, ${pk.cost} stardust">${pk.icon} ✨${pk.cost}</button>`).join('')}
         </div>`;
       }).join('')}</div>`;
   }
@@ -131,15 +153,11 @@ export class Shop {
   offerFree(biomeId) {
     const def = BIOMES[biomeId];
     const odds = TIERS.map((t) => `${pct(RATES.standard[t])} ${RARITY[t]}`).join(' · ');
-    const finds = def.finds.map(([, name, tier]) => `${name} (${RARITY[tier]})`).join(', ');
     this.offerAd({
       title: 'Free Card pack?',
       body: `<p>Watch an ad for 3 random <b>${def.name}</b> cards. At least one will be uncommon or better.</p>
         <p class="offer-odds">Base odds per card<br>${odds}</p>
-        <details class="offer-odds"><summary>Possible cards and guarantee</summary>
-          <p>${finds}. You can get duplicates.</p>
-          <p>If both first cards are common, the third is drawn from uncommon or better.</p>
-        </details>`,
+        ${packDetails(def, 'standard')}`,
       kind: 'pack',
       onReward: () => {
         const cards = drawPack(this.save, biomeId, 'standard');
@@ -206,56 +224,82 @@ export class Shop {
     $('ad-offer').close();
   }
 
-  spend(cost) {
-    if (this.save.stardust < cost) {
-      this.sound.deny();
-      return false;
-    }
-    this.save.stardust -= cost;
-    this.sound.purchase();
-    this.onDust();
-    return true;
-  }
+  // ---- pack opening -------------------------------------------------------
 
   buyPack(biomeId, type) {
-    if (!this.spend(PACKS[type].cost)) return;
+    const cost = PACKS[type].cost;
+    if (this.save.stardust < cost) {
+      this.sound.deny();
+      return;
+    }
+    this.save.stardust -= cost;
     const cards = drawPack(this.save, biomeId, type);
-    track(`pack/${type}`);
     this.persist();
+    track(`pack/${type}`);
+    this.onDust();
     this.onCollection();
-    this.showPack(biomeId, type, cards);
+    this.sound.purchase();
+    return cards;
   }
 
-  // ---- pack opening -------------------------------------------------------
+  backToShop(biomeId, type) {
+    $('pack').classList.add('hidden');
+    const odds = $('shop-body').querySelector('.odds')?.open;
+    this.open(this.tab);
+    $('shop-body').querySelector('.odds').open = odds;
+    $('shop-body').querySelector(`[data-id="${biomeId}"][data-type="${type}"]`)?.focus();
+  }
 
   showPack(biomeId, type, cards, opts = {}) {
     const def = BIOMES[biomeId];
+    // Rewarded packs already have their cards saved when the ad finishes.
+    const preview = !cards;
+    const cost = PACKS[type].cost;
+    const short = preview && this.save.stardust < cost;
+    const hint = short ? `Need ${cost - this.save.stardust} more stardust`
+      : preview ? `Tap to open for ${cost} stardust` : 'Tap the pack to open it';
     $('shop').classList.add('hidden');
     $('pack').classList.remove('hidden');
     const stage = $('pack-stage');
     stage.innerHTML = `
-      <button class="pack-box ${type}">
-        <span class="pack-shine"></span>
-        <span class="pack-emoji">${SKINS[def.creature].emoji}</span>
-        <b>${def.name}</b>
-        <small>${opts.free ? 'Free ' : ''}${PACKS[type].name}</small>
-      </button>
-      <p class="pack-hint">Tap the pack to open it</p>`;
+      <div class="pack-preview">
+        <div>
+          <button class="pack-box ${type}" aria-describedby="pack-hint pack-guarantee" ${short ? 'disabled' : ''}>
+            <span class="pack-shine"></span>
+            <span class="pack-emoji">${SKINS[def.creature].emoji}</span>
+            <b>${def.name}</b>
+            <small>${opts.free ? 'Free ' : ''}${PACKS[type].name}</small>
+          </button>
+          <p class="pack-hint" id="pack-hint">${hint}</p>
+          ${preview ? '<button class="pill-btn" id="pack-shop">Back to shop</button>' : ''}
+        </div>
+        ${packOdds(def, type)}
+      </div>`;
     $('pack-actions').innerHTML = '';
     const box = stage.querySelector('.pack-box');
-    box.focus({ preventScroll: true });
+    const back = $('pack-shop');
+    back?.addEventListener('click', () => this.backToShop(biomeId, type));
+    (short ? back : box).focus({ preventScroll: true });
+    box.addEventListener('keydown', (e) => {
+      if (e.repeat && e.key === 'Enter') e.preventDefault();
+    });
     box.addEventListener('click', () => {
       if (box.classList.contains('shake')) return;
+      if (preview) {
+        cards = this.buyPack(biomeId, type);
+        if (!cards) return;
+        back.disabled = true;
+      }
       box.classList.add('shake');
       this.sound.packShake();
-      setTimeout(() => {
+      this.packTimer = setTimeout(() => {
         this.sound.packRip();
         $('pack-flash').classList.remove('go');
         void $('pack-flash').offsetWidth;
         $('pack-flash').classList.add('go');
         this.showCards(biomeId, type, cards, opts);
       }, 700);
-    }, { once: false });
+    });
   }
 
   showCards(biomeId, type, cards, opts = {}) {
@@ -300,16 +344,16 @@ export class Shop {
   packDone(biomeId, type, opts = {}) {
     const cost = PACKS[type].cost;
     const can = this.save.stardust >= cost;
-    setTimeout(() => {
+    this.packTimer = setTimeout(() => {
       $('pack-stage').querySelector('.pack-hint').textContent = `✨ ${this.save.stardust} stardust left`;
       $('pack-actions').innerHTML = `
         ${opts.free && this.ads.enabled ? '<button class="btn" id="pack-free">🎬 Another free pack</button>' : ''}
         <button class="btn ${opts.free ? 'secondary' : ''}" id="pack-again" ${can ? '' : 'disabled'}>Open another ✨${cost}</button>
         <button class="btn secondary" id="pack-shop">Back to shop</button>
         <button class="btn secondary" id="pack-done">Done</button>`;
-      $('pack-again').addEventListener('click', () => this.buyPack(biomeId, type));
+      $('pack-again').addEventListener('click', () => this.showPack(biomeId, type));
       $('pack-free')?.addEventListener('click', () => this.offerFree(biomeId));
-      $('pack-shop').addEventListener('click', () => { $('pack').classList.add('hidden'); this.open(); });
+      $('pack-shop').addEventListener('click', () => this.backToShop(biomeId, type));
       $('pack-done').addEventListener('click', () => this.close());
     }, 600);
   }

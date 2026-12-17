@@ -40,7 +40,7 @@ You can also play offline in the browser once it's ready. Ad rewards need a conn
 | `B` / `P` | Open or close Collection / Shop, including on the title screen |
 | `1`–`9`, `0` / `-` | Equip a skin in galaxy order / return to Classic Goo. On the Companions tab, choose a friend / travel solo |
 | `Tab` then `Enter` or `Space` | Open a pack, flip a card or inspect a find |
-| `Esc` | Close a panel or cancel a replacement |
+| `Esc` | Return from a pack preview to the shop, close a panel or cancel a replacement |
 
 ### Settings
 
@@ -87,7 +87,11 @@ Collect **360 finds** across the game, with 80 in Wildbloom and 40 in each other
 | Shiny pack (✨75) | 15% | 30% | 30% | 18% | 7% | Rare or better |
 | Prism pack (✨150) | 0% | 14% | 38% | 32% | 16% | Epic or better |
 
-These are the base odds per card. If the first two miss the guarantee, the third draws only from eligible rarities. The chance of at least one legendary is **6.5%** per Card pack, **20.7%** per Shiny pack and **45.4%** per Prism pack. That works out to about 387, 362 or 330 stardust on average for your first legendary.
+Choose **Pack odds** in the Shop to compare packs. Select any stardust pack to preview its odds and guarantee for free, even if you're short on stardust. Expand **Possible cards and guarantee** to see which finds it can contain.
+
+Tap the pack to spend the displayed price and open it, or choose **Back to shop** to leave without spending anything. **Open another** also starts with a free preview.
+
+If the first two miss the guarantee, the third draws only from eligible rarities. The chance of at least one legendary is **6.5%** per Card pack, **20.7%** per Shiny pack and **45.4%** per Prism pack. That works out to about 387, 362 or 330 stardust on average for your first legendary.
 
 Where available, choose **Watch ad** for a free Card pack or a permanent galaxy unlock. The pack offer lists the possible cards and base odds. Closing the ad before you earn the reward gives you nothing. You can unlock everything by playing.
 

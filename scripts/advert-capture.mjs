@@ -106,7 +106,7 @@ for (let i = 0; i < 600; i++) {
 
 await page.evaluate(() => {
   window.__virtual();
-  document.head.insertAdjacentHTML('beforeend', '<style>.buy.free { display: none !important }</style>'); // no rewarded ad buttons in an advert
+  document.head.insertAdjacentHTML('beforeend', '<style>.buy.free, .pack-odds { display: none !important }</style>'); // keep the advert focused on the pack
   // pick finds of the wanted rarities from a biome, as pack cards
   window.__cards = async (biome, rarities) => {
     const { BIOMES } = await import('/src/biomes.js');

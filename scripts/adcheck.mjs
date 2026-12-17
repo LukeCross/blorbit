@@ -66,6 +66,9 @@ export async function checkPacks(page, load) {
   });
   assert.ok(await page.$('#pack:not(.hidden) .pack-box'));
   assert.ok(await page.evaluate(() => !window.blorbit.sound.adPause && window.blorbit.sound.muted));
+  await page.click('.pack-box');
+  await page.waitForSelector('button.card');
+  assert.deepEqual(await saved(), earned);
   await load();
   assert.deepEqual((await saved()).finds, earned.finds);
   await load('?block-ads');

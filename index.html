@@ -720,7 +720,7 @@
       }
       .buy.prism { background: #e0caff; }
       .buy.shiny { background: linear-gradient(120deg, #ffc4e1, #ffeaa6 25%, #bff0dc 50%, #c9c0ff 75%, #ffc4e1); background-size: 200% 100%; animation: shimmer 3s linear infinite; }
-      .buy:disabled { opacity: .72; cursor: default; filter: saturate(.55); box-shadow: none; animation: none; }
+      .buy.short { filter: saturate(.55); animation: none; }
 
       /* profile */
       .profile-panel { width: min(640px, 94vw); }
@@ -862,14 +862,43 @@
       }
       .pack-box.prism { background: linear-gradient(150deg, #efe4ff, #c8a8ff 50%, #ffc8e6); --pack-glow: 0 0 70px #a87cf5d9, var(--shadow-lg); }
       .pack-box.premium { background: var(--iridescent); --pack-glow: 0 0 60px #ffdc8ccc, var(--shadow-lg); }
-      body:not(.reduce-motion) .pack-box:active { scale: .97 .94; }
+      body:not(.reduce-motion) .pack-box:enabled:active { scale: .97 .94; }
+      .pack-box:disabled { cursor: default; color: var(--ink); animation: none; }
+      .pack-box:disabled .pack-shine { display: none; }
       .pack-box .pack-emoji { font-size: 84px; filter: drop-shadow(0 8px 10px rgba(90,70,160,0.25)); }
       .pack-box b { font: 600 21px var(--font-display); }
       .pack-box small { font-weight: 900; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.14em; font-size: 11px; }
       .pack-shine { position: absolute; inset: -50%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.75) 50%, transparent 60%); animation: sweep 2.2s ease-in-out infinite; }
       .pack-box.shake { animation: shake 0.7s ease-in-out; }
       .pack-hint { color: var(--ink-soft); margin-top: 24px; font-weight: 800; }
+      .pack-preview { display: grid; justify-items: center; align-items: center; gap: 16px; }
+      .pack-preview .pack-hint { margin-bottom: 0; text-wrap: balance; }
+      .pack-preview #pack-shop { margin-top: 10px; }
+      .pack-preview #pack-shop:disabled { visibility: hidden; }
+      .pack-odds.odds {
+        width: min(420px, 94vw); margin: 0; padding: 14px; border-radius: var(--r); background: var(--glass);
+        border: 1px solid white; box-shadow: var(--shadow-row); font-size: 13px;
+      }
+      .pack-odds b { font: 600 18px var(--font-display); color: var(--ink); }
+      .pack-odds dl { display: flex; justify-content: space-between; gap: 6px; margin: 10px 0; }
+      .pack-odds dl div { flex: 1; }
+      .pack-odds dt { text-transform: capitalize; font-size: 12px; }
+      .pack-odds dd { margin: 4px 0 0; padding: 4px; border-radius: 10px; font: 600 17px var(--font-display); color: var(--ink); }
+      body.cb .pack-odds dd { box-shadow: inset 0 0 0 24px #ffffff59; }
+      .pack-odds summary { margin: 4px auto -4px; padding: 4px 0; }
+      .pack-odds p { margin: 6px 0 0; line-height: 1.45; }
+      #pack-stage:has(.pack-preview) + #pack-actions { display: none; }
       #pack-actions { margin-top: 10px; min-height: 60px; }
+      @media (max-height: 560px) and (min-width: 520px) {
+        .pack-preview { grid-template-columns: 166px min(390px, 100vw - 210px); }
+        .pack-preview .pack-hint { margin-top: 10px; font-size: 13px; }
+        .pack-odds.odds { width: 100%; }
+      }
+      @media (max-width: 380px), (max-height: 560px) and (max-width: 590px) {
+        .pack-odds.odds { padding: 10px 8px; }
+        .pack-odds dl { gap: 4px; }
+        .pack-odds dt { font-size: 11px; }
+      }
       .cards { display: flex; gap: 22px; justify-content: center; perspective: 1100px; }
       .card { width: 172px; height: 244px; border: none; border-radius: 22px; background: none; cursor: pointer; animation: dealin 0.55s cubic-bezier(.3,1.5,.5,1) backwards; }
       .card.flipped { cursor: default; opacity: 1; }
@@ -1174,6 +1203,18 @@
         #hud-centre { top: calc(env(safe-area-inset-top) + 8px); }
         #hud-top { max-width: calc(100vw - 456px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
       }
+      @media (max-height: 600px) {
+        .pack-box { width: 166px; height: 188px; gap: 5px; }
+        .pack-box b { font-size: 18px; }
+        .pack-box .pack-emoji { font-size: 56px; }
+        .pack-hint { margin: 14px 0 6px; font-size: 14px; }
+        .pack-preview #pack-shop { margin-top: 6px; }
+      }
+      @media (max-height: 600px) and (max-width: 519px) {
+        .pack-preview { gap: 10px; }
+        .pack-odds p { font-size: 12px; line-height: 1.35; }
+        .pack-odds dl { margin: 6px 0; }
+      }
       @media (max-height: 500px) {
         .panel { width: min(100vw, 640px); }
         #hud-top { padding: 6px 12px 7px; gap: 5px; }
@@ -1190,10 +1231,6 @@
         .calm { display: none; }
         .card { width: 112px; height: 158px; }
         .card-emoji { font-size: 34px; }
-        .pack-box { width: 166px; height: 188px; gap: 5px; }
-        .pack-box b { font-size: 18px; }
-        .pack-box .pack-emoji { font-size: 56px; }
-        .pack-hint { margin: 14px 0 6px; font-size: 14px; }
         #pack-actions { margin-top: 4px; min-height: 0; }
         #pack-actions .btn { padding: 10px 12px; font-size: 14px; }
         .dialog-card { width: min(92vw, 532px); padding: 14px 18px 18px; }

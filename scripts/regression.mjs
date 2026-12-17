@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
-import { XP } from '../src/xp.js';
+import { XP, levelFor, levelStardust } from '../src/xp.js';
+import { RARITY, RATES, TIERS } from '../src/collection.js';
 import { isolateAds, runCheck } from './rewarded.mjs';
 import { checkPacks } from './adcheck.mjs';
 import { checkGalaxyAds } from './galaxyadcheck.mjs';
@@ -69,6 +70,45 @@ try {
     window.blorbit.shop.close();
     return fit;
   }), 'Pack prices and odds fit on a narrow phone');
+  await page.setViewport({ width: 320, height: 568 });
+  await page.evaluate(() => {
+    window.blorbit.save.stardust = 75;
+    window.blorbit.shop.open();
+  });
+  const profile = () => page.evaluate(() => ({
+    current: window.blorbit.save, saved: localStorage.getItem('blorbit-save-v1'),
+  }));
+  const beforePreview = await profile();
+  for (const type of ['standard', 'premium', 'prism']) {
+    const preview = await page.evaluate((type) => {
+      const button = document.querySelector(`.buy[data-id="meadow"][data-type="${type}"]`);
+      button.click();
+      const odds = document.querySelector('.pack-odds');
+      const rect = odds.getBoundingClientRect();
+      const result = {
+        disabled: document.querySelector('.pack-box').disabled,
+        rates: [...odds.querySelectorAll('dd')].map((el) => el.textContent),
+        guarantee: document.getElementById('pack-guarantee').textContent,
+        common: odds.querySelector('details').textContent.includes('Daisy'),
+        fits: rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight && odds.scrollWidth <= odds.clientWidth,
+      };
+      if (result.disabled) document.querySelector('.pack-box').click();
+      document.getElementById('pack-shop').click();
+      result.returned = document.activeElement.matches(`.buy[data-id="meadow"][data-type="${type}"]`);
+      return result;
+    }, type);
+    const rates = RATES[type];
+    assert.deepEqual(preview.rates, TIERS.map((tier) => `${Math.round(rates[tier] * 100)}%`));
+    assert.ok(preview.guarantee.includes(RARITY[rates.floor]) && preview.fits, type);
+    assert.equal(preview.common, rates.c > 0);
+    assert.equal(preview.disabled, type === 'prism');
+    assert.ok(preview.returned);
+    assert.deepEqual(await profile(), beforePreview);
+  }
+  await page.evaluate(() => {
+    window.blorbit.shop.close();
+    window.blorbit.save.stardust = 0;
+  });
   await page.setViewport({ width: 568, height: 320 });
   await page.click('#shop-btn');
   assert.ok(await page.evaluate(() => {
@@ -340,7 +380,7 @@ try {
     if (b.ads.enabled) b.shop.offerFree('meadow');
     else {
       b.save.stardust = 25;
-      b.shop.buyPack('meadow', 'standard');
+      b.shop.showPack('meadow', 'standard');
     }
   });
   if (await page.$('#ad-offer')) {
@@ -351,8 +391,10 @@ try {
       placements.at(-1).afterAd();
     });
   }
+  assert.ok(await visible('.pack-box') && await visible('.pack-odds'), 'Pack and odds fit in landscape');
   await page.keyboard.press('Enter');
   await page.waitForSelector('button.card');
+  assert.equal(await page.$('.pack-odds'), null);
   await page.hover('.card');
   assert.equal(await page.$eval('.card-inner', (el) => getComputedStyle(el).transform), 'none');
   for (const key of ['Enter', 'Space', 'Enter']) await page.keyboard.press(key);
@@ -397,9 +439,34 @@ try {
   await chooseFile();
   await page.waitForSelector('#replace-dialog[open]');
   await Promise.all([page.waitForNavigation(), page.click('#replace-yes')]);
-  await page.waitForFunction(() => window.blorbit?.save.name === 'Imported Blob');
+  await page.waitForFunction(() => window.blorbit?.save.name === 'Imported Blob' && !document.getElementById('loader'));
   assert.deepEqual(errors, []);
   console.log('Profile import defaults to Cancel and only replaces progress on confirmation');
+  await page.evaluate(() => {
+    window.blorbit.save.stardust = 150;
+    window.blorbit.shop.open('wild');
+  });
+  const beforePurchase = await profile();
+  await page.click('.buy[data-id="meadow"][data-type="premium"]');
+  assert.deepEqual(await profile(), beforePurchase);
+  assert.ok(await visible('#pack-shop') && await visible('.pack-odds'));
+  await page.$eval('.pack-box', (box) => { box.click(); box.click(); });
+  const opened = JSON.parse((await profile()).saved);
+  const count = (save) => Object.values(save.finds).reduce((a, b) => a + b, 0);
+  assert.equal(count(opened), count(beforePurchase.current) + 3);
+  assert.ok(opened.xp > beforePurchase.current.xp);
+  let dust = beforePurchase.current.stardust - 75;
+  for (let level = levelFor(beforePurchase.current.xp) + 1; level <= levelFor(opened.xp); level++) dust += levelStardust(level);
+  assert.equal(opened.stardust, dust);
+  await page.waitForSelector('button.card');
+  await page.$$eval('button.card', (cards) => cards.forEach((c) => c.click()));
+  await page.waitForSelector('#pack-again');
+  await page.click('#pack-again');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#shop:not(.hidden)');
+  assert.deepEqual(JSON.parse((await profile()).saved), opened);
+  assert.equal(await page.$eval('#shop-dust', (el) => Number(el.textContent)), dust);
+  console.log('Pack previews and repeat previews are free, opening charges and saves once');
   const adsEnabled = await page.evaluate(() => window.blorbit.ads.enabled);
   await page.close();
   if (adsEnabled) {
