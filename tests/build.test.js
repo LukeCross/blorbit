@@ -5,18 +5,26 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-for (const enabled of [false, true]) {
-  test(`production markup and ads.txt with MONETIZED=${enabled}`, (t) => {
+const sellers = 'example.com, test, DIRECT; \n example.org, test, RESELLER ';
+for (const [enabled, adsTxt] of [[false, sellers], [true, sellers], [false, ''], [true, ' ;\n ']]) {
+  test(`production build with MONETIZED=${enabled} and ${adsTxt === sellers ? 'with' : 'without'} sellers`, (t) => {
     const dir = mkdtempSync(join(tmpdir(), 'blorbit-build-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--logLevel', 'error'], {
-      env: { ...process.env, MONETIZED: String(enabled), ADS_TXT: 'example.com, test, DIRECT' },
+      env: { ...process.env, MONETIZED: String(enabled), ADS_TXT: adsTxt, VITE_GAM_REWARDED_UNIT: '/test' },
     });
     const page = (name) => readFileSync(join(dir, name + '.html'), 'utf8');
     assert.equal(page('index').includes('buymeacoffee.com'), enabled);
+    assert.equal(page('index').includes('id="ad-offer"'), enabled);
+    assert.equal(page('index').includes('id="consent-btn"'), enabled);
     assert.equal(page('privacy').includes('optional video ads'), enabled);
     assert.equal(page('about').includes('Video rewards'), enabled);
-    assert.equal(existsSync(join(dir, 'ads.txt')), enabled);
+    const file = join(dir, 'ads.txt');
+    if (adsTxt === sellers) {
+      assert.equal(readFileSync(file, 'utf8'), 'example.com, test, DIRECT\nexample.org, test, RESELLER\n');
+    } else {
+      assert.ok(!existsSync(file));
+    }
     for (const name of ['index', 'privacy', 'about']) assert.ok(!page(name).includes('data-monetized'));
 
     const assets = join(dir, 'assets');

@@ -35,13 +35,12 @@ export default defineConfig(({ mode }) => {
         },
       }),
       {
-        // Ad Manager wants an ads.txt at the site root listing who may sell its ad space.
-        // Set ADS_TXT to the line(s) Ad Manager gives you; each line separated by a newline or ';'.
+        // Ad Manager can check authorised sellers before we enable video ads.
         name: 'ads-txt',
         generateBundle() {
-          if (!MONETIZED || !env.ADS_TXT) return;
-          const source = env.ADS_TXT.split(/\n|;/).map((l) => l.trim()).filter(Boolean).join('\n') + '\n';
-          this.emitFile({ type: 'asset', fileName: 'ads.txt', source });
+          const lines = (env.ADS_TXT || '').split(/\n|;/).map((line) => line.trim()).filter(Boolean);
+          if (!lines.length) return;
+          this.emitFile({ type: 'asset', fileName: 'ads.txt', source: lines.join('\n') + '\n' });
         },
       },
       {

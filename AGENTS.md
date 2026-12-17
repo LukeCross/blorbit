@@ -37,7 +37,7 @@ Use Node 22.12+ for the full toolchain. Run `npm install` from the repo root.
 
 ## Monetisation and privacy
 
-- `MONETIZED` in `site.config.js` defaults on. Mark coffee links, ad UI and ad policy text with `data-monetized` so Vite strips them when disabled. Gate ad logic through `ads.enabled`. Check both builds with `npm test`.
+- `MONETIZED` in `site.config.js` defaults on. Mark coffee links, ad UI and ad policy text with `data-monetized` so Vite strips them when disabled. Gate ad logic through `ads.enabled`. Publish `ads.txt` whenever `ADS_TXT` contains seller lines, independently of `MONETIZED`. Check the builds with `npm test`.
 - Use `track(name)` in `src/analytics.js`. GoatCounter counts paths only in builds with `VITE_GOATCOUNTER_URL`. Keep events anonymous and cookie-free. Update `privacy.html` and [README analytics](README.md#analytics-goatcounter) when changing what is sent.
 
 ## UI and rendering

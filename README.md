@@ -218,10 +218,12 @@ Set repository variables under **Settings → Secrets and variables → Actions 
 
 | GitHub variable | Local build variable | Purpose |
 | --- | --- | --- |
-| `MONETIZED` | `MONETIZED` | Defaults on. Set to `false` to remove coffee links, ads, ad consent controls, advertising policy sections and `ads.txt` |
+| `MONETIZED` | `MONETIZED` | Defaults on. Set to `false` to remove coffee links, video ads, ad consent controls and advertising policy sections |
 | `GAM_REWARDED_UNIT` | `VITE_GAM_REWARDED_UNIT` | Google Ad Manager rewarded unit path, e.g. `/1234567/blorbit_rewarded` |
-| `ADS_TXT` | `ADS_TXT` | Authorised seller lines from Ad Manager, separated by semicolons or newlines |
+| `ADS_TXT` | `ADS_TXT` | Authorised seller lines from Ad Manager, separated by semicolons or newlines. Leave empty to omit `ads.txt` |
 | `GOATCOUNTER_URL` | `VITE_GOATCOUNTER_URL` | Optional counter URL, e.g. `https://blorbit.goatcounter.com` |
+
+To publish [ads.txt](https://blorbit.io/ads.txt) without video ads or Buy Me a Coffee links, set `MONETIZED` to `false`, fill in `ADS_TXT` and redeploy. The game ignores `GAM_REWARDED_UNIT` while monetisation is off.
 
 ### Rewarded video ads (Google Ad Manager)
 
